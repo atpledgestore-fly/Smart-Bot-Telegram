@@ -79,6 +79,8 @@ TIKTOK_URL = "https://www.tiktok.com/@capt_salemalbarghti"
 PINTEREST_URL = "https://pin.it/1izN38UZ8"
 
 STARS_PER_USD = 50
+PAID_CHECKOUT_PAUSED = True
+PAID_CHECKOUT_MESSAGE = "Paid checkout is temporarily paused while we update book delivery. You can still browse the catalog and claim free items."
 
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
@@ -1622,8 +1624,16 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 f"📝 *Overview:*\n{book['details']}\n\n"
                 f"💰 *Price:* {price_display}"
             )
+            paid_paused = PAID_CHECKOUT_PAUSED and price_usd > 0
+            if paid_paused:
+                caption_text += "\n\nPaid checkout is temporarily paused."
+            action = (
+                InlineKeyboardButton("Paid checkout paused", callback_data="checkout_paused")
+                if paid_paused
+                else InlineKeyboardButton("🛒 Add to Shopping Cart", callback_data=f"buy_{book_id}")
+            )
             keyboard = InlineKeyboardMarkup([
-                [InlineKeyboardButton("🛒 Add to Shopping Cart", callback_data=f"buy_{book_id}")],
+                [action],
                 [InlineKeyboardButton("⬅️ Back to Catalog", callback_data=book["category_id"])],
                 [InlineKeyboardButton("🏠 Main Menu", callback_data="back_to_categories")],
             ])
@@ -1647,9 +1657,19 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 )
                 user_cart_messages[user_id] = sent.message_id
 
+    elif data == "checkout_paused":
+        await send_paid_checkout_pause(query, context)
+        return
+
     elif data.startswith("buy_"):
         book_id = data.replace("buy_", "")
         book = BOOKS_DATABASE.get(book_id)
+        if not book:
+            await query.message.reply_text("This catalog item is no longer available.")
+            return
+        if PAID_CHECKOUT_PAUSED and book.get("price_usd", 0.0) > 0:
+            await send_paid_checkout_pause(query, context)
+            return
 
         if user_id not in user_carts:
             user_carts[user_id] = []
@@ -1713,7 +1733,9 @@ def generate_cart_content(user_id):
     hours, minutes = get_cart_remaining_time(user_id)
     text += f"⏰ *Cart expires in:* {hours}h {minutes}m\n\n"
 
-    if total_stars > 0:
+    if PAID_CHECKOUT_PAUSED and any(item.get("price_usd", 0.0) > 0 for item in cart_items):
+        text += PAID_CHECKOUT_MESSAGE
+    elif total_stars > 0:
         text += "💳 *Select payment method:*"
         keyboard_rows.append([InlineKeyboardButton(f"⭐ Pay {total_stars} Stars", callback_data="checkout_telegram_stars")])
         keyboard_rows.append([InlineKeyboardButton("💬 Confirm via WhatsApp", url=WHATSAPP_URL)])
@@ -1748,8 +1770,21 @@ async def show_or_update_active_cart(chat_id, user_id, context, message_obj):
 # ---------------------------------------------------------
 # Payment Handlers
 # ---------------------------------------------------------
+async def send_paid_checkout_pause(query, context):
+    await context.bot.send_message(
+        chat_id=query.message.chat_id,
+        text=PAID_CHECKOUT_MESSAGE,
+        reply_markup=InlineKeyboardMarkup([
+            [InlineKeyboardButton("Return to Catalog", callback_data="back_to_categories")],
+        ]),
+    )
+
+
 async def start_telegram_stars_checkout(query, user_id, context):
     cart_items = user_carts.get(user_id, [])
+    if PAID_CHECKOUT_PAUSED and any(item.get("price_usd", 0.0) > 0 for item in cart_items):
+        await send_paid_checkout_pause(query, context)
+        return
     if not cart_items:
         await query.message.reply_text("🛒 Your cart is empty!")
         return
@@ -1870,6 +1905,9 @@ async def start_telegram_stars_checkout(query, user_id, context):
 
 async def pre_checkout_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.pre_checkout_query
+    if PAID_CHECKOUT_PAUSED and query.invoice_payload.startswith("atpl_edge_stars_order_"):
+        await query.answer(ok=False, error_message=PAID_CHECKOUT_MESSAGE)
+        return
     await query.answer(ok=True)
 
 async def successful_payment_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
