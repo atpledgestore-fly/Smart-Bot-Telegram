@@ -211,16 +211,7 @@ def history_label(previous):
 # ---------------------------------------------------------
 BOOKS_DATABASE = {
     # ------------------ 1. CAE Oxford ATPL 2020 Collection ------------------
-    "book_cae_bundle": {
-        "category_id": "cat_cae_2020",
-        "category_name": "📚 CAE Oxford ATPL 2020 Collection",
-        "title": "🌟 CAE OXFORD ATPL 2020 COMPLETE SET (15 BOOKS)",
-        "details": "The same 15 titles as the individual Oxford 2020 collection, including Performance, at 15% off the individual total.",
-        "price_usd": 169.99,
-        "catalog_price_eur": "154.79",
-        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka669o2vvr8v0avbuer11bhl1a.jpg",
-        "file_url": "https://drive.google.com/drive/folders/1pJPDz-2wzmQwb1RGT7WHBC-C-IbPwX7G?usp=sharing",
-    },
+    "book_cae_bundle": {'category_id': 'cat_cae_2020', 'category_name': '📚 CAE Oxford ATPL 2020 Collection', 'title': 'CAE Oxford ATPL 2020 Bundle | 13 Books', 'details': '13 study PDFs from the CAE Oxford ATPL 2020 series: Air Law; Electrics and Electronics; Powerplant; Instrumentation; Mass and Balance; Performance; Flight Planning and Monitoring; Human Performance and Limitations; Meteorology; General Navigation; Radio Navigation; Operational Procedures; and Principles of Flight. Airframes and Systems and Communications are not included.', 'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka7r2k591dg6jdt1d2qv3sbub1a.jpg'},
     "book_cae_1": {
         "category_id": "cat_cae_2020",
         "category_name": "📚 CAE Oxford ATPL 2020 Collection",
@@ -229,15 +220,6 @@ BOOKS_DATABASE = {
         "price_usd": 12.99,
         "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5ng3n1tji5v1u69t2hcgg1a.jpg",
         "file_url": "https://drive.google.com/file/d/1BgU09ppp50tnp9qYiAc8om4W91Ly4lkW/view?usp=sharing",
-    },
-    "book_cae_2": {
-        "category_id": "cat_cae_2020",
-        "category_name": "📚 CAE Oxford ATPL 2020 Collection",
-        "title": "Airframes and Systems (Book 2)",
-        "details": "A core textbook for the EASA ATPL theoretical knowledge syllabus.",
-        "price_usd": 12.99,
-        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nghk8eau1e9tqukfbs1o201a.jpg",
-        "file_url": "https://drive.google.com/file/d/1aYCYMVJz8FWDF0VR7lZd5kNXrV1h2ut6/view?usp=sharing",
     },
     "book_cae_3": {
         "category_id": "cat_cae_2020",
@@ -1125,7 +1107,6 @@ PAYHIP_LINKS = {
     'book_cae_13': 'https://payhip.com/b/R82yG',
     'book_cae_14': 'https://payhip.com/b/adflQ',
     'book_cae_15': 'https://payhip.com/b/WkVUN',
-    'book_cae_2': 'https://payhip.com/b/IlPN7',
     'book_cae_3': 'https://payhip.com/b/Jri0m',
     'book_cae_4': 'https://payhip.com/b/HkVmo',
     'book_cae_5': 'https://payhip.com/b/DXVuq',
@@ -1133,7 +1114,6 @@ PAYHIP_LINKS = {
     'book_cae_7': 'https://payhip.com/b/xSbY1',
     'book_cae_8': 'https://payhip.com/b/QezCc',
     'book_cae_9': 'https://payhip.com/b/W8gbA',
-    'book_cae_bundle': 'https://payhip.com/b/TCRh3',
     'book_faa_1': 'https://payhip.com/b/OiTVH',
     'book_faa_10': 'https://payhip.com/b/oWjFl',
     'book_faa_11': 'https://payhip.com/b/GgyON',
@@ -1165,11 +1145,14 @@ PAYHIP_LINKS = {
 }
 STUDY_PLANNER_PAGE = 'https://payhip.com/b/F5cEU'
 OFFICIAL_RESOURCES = {'book_free_tc_tp1102e': ('official_tc_tp1102e', 'https://publications.gc.ca/collections/collection_2024/tc/T52-14-2004-eng.pdf', 'https://publications.gc.ca/site/eng/9.937769/publication.html')}
+COMING_SOON_BUNDLE_KEYS = {"book_cae_bundle"}
 PRICED_BOOK_KEYS = set(PAYHIP_LINKS) | set(OFFICIAL_RESOURCES)
 PRICE_CATALOG = SheetPrices({k: url.rsplit('/', 1)[-1] for k, url in PAYHIP_LINKS.items()} | {k: v[0] for k, v in OFFICIAL_RESOURCES.items()}, STUDY_PLANNER_PAGE.rsplit('/', 1)[-1])
 
 
 def book_availability_note(key):
+    if key in COMING_SOON_BUNDLE_KEYS:
+        return 'Coming Soon. Not available to purchase yet.'
     if key in OFFICIAL_RESOURCES:
         return 'Free official government resource. The Government of Canada link may display an archive notice before opening the PDF.'
     if key in PAYHIP_LINKS:
@@ -1336,7 +1319,7 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if not records:
             return
         prices = await PRICE_CATALOG.get() if any(key in PRICED_BOOK_KEYS for key, _ in records) else {}
-        rows = [[InlineKeyboardButton(f"{book['title']} ({prices.get(key, 'Current price unavailable') if key in PRICED_BOOK_KEYS else 'Not listed yet'})", callback_data=f"show_book_{key}")] for key, book in records]
+        rows = [[InlineKeyboardButton(f"{book['title']} ({prices.get(key, 'Current price unavailable') if key in PRICED_BOOK_KEYS else ('Coming Soon' if key in COMING_SOON_BUNDLE_KEYS else 'Not listed yet')})", callback_data=f"show_book_{key}")] for key, book in records]
         rows.append([InlineKeyboardButton("Main menu", callback_data="back_to_categories")])
         await context.bot.send_message(chat_id=chat_id, text=f"{records[0][1]['category_name']}\n\nChoose a title. {CATALOG_NOTE}", reply_markup=InlineKeyboardMarkup(rows))
     elif data.startswith(("show_book_", "buy_")):
@@ -1351,7 +1334,10 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             return
         prices = await PRICE_CATALOG.get() if key in PRICED_BOOK_KEYS else {}
         price = prices.get(key, "Current price unavailable") if key in PRICED_BOOK_KEYS else "Not listed on Payhip yet"
-        caption = f"{book['category_name']}\n\n{book['title']}\n\n{book['details']}\n\nCatalog price: {price}\n\n{book_availability_note(key)}"
+        caption = f"{book['category_name']}\n\n{book['title']}\n\n{book['details']}"
+        if key not in COMING_SOON_BUNDLE_KEYS:
+            caption += f"\n\nCatalog price: {price}"
+        caption += f"\n\n{book_availability_note(key)}"
         cover = book.get("cover_url")
         if cover:
             try:
@@ -1459,3 +1445,4 @@ if __name__ == "__main__":
     
     # الحل الوحيد الذي يعمل مع Python 3.14
     application.run_polling(allowed_updates=Update.ALL_TYPES)
+
