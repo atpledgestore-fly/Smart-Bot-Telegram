@@ -211,7 +211,7 @@ def history_label(previous):
 # ---------------------------------------------------------
 BOOKS_DATABASE = {
     # ------------------ 1. CAE Oxford ATPL 2020 Collection ------------------
-    "book_cae_bundle": {'category_id': 'cat_cae_2020', 'category_name': '📚 CAE Oxford ATPL 2020 Collection', 'title': 'CAE Oxford ATPL 2020 Bundle | 14 Books', 'details': '14 study PDFs from the CAE Oxford ATPL 2020 series: Air Law; Electrics and Electronics; Powerplant; Instrumentation; Mass and Balance; Performance; Flight Planning and Monitoring; Human Performance and Limitations; Meteorology; General Navigation; Radio Navigation; Operational Procedures; Principles of Flight; and Communications. Airframes and Systems is not included.', 'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka8ahv98r7p1f31npl10pk1gfg1a.jpg'},
+    "book_cae_bundle": {'category_id': 'cat_cae_2020', 'category_name': '📚 CAE Oxford ATPL 2020 Collection', 'title': 'CAE Oxford ATPL 2020 Bundle | 14 Books', 'details': '14 study PDFs from the CAE Oxford ATPL 2020 series: Air Law; Electrics and Electronics; Powerplant; Instrumentation; Mass and Balance; Performance; Flight Planning and Monitoring; Human Performance and Limitations; Meteorology; General Navigation; Radio Navigation; Operational Procedures; Principles of Flight; and Communications. Airframes and Systems is not included.', 'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka8b070tv9814t1f0a8t11ft57.jpg'},
     "book_cae_1": {
         "category_id": "cat_cae_2020",
         "category_name": "📚 CAE Oxford ATPL 2020 Collection",
@@ -1068,6 +1068,7 @@ BOOKS_DATABASE = {
 # Product pages verified from the Payhip dashboard. No checkout URLs or delivery URLs.
 # Prices are catalog labels; the published product page is authoritative.
 PAYHIP_LINKS = {
+    'book_cae_bundle': 'https://payhip.com/b/QLk3Z',
     'book_aviation_flight_history': 'https://payhip.com/b/GkUtc',
     'book_aviation_avionics_dev': 'https://payhip.com/b/JQvgo',
     'book_aviation_atpl_formulas': 'https://payhip.com/b/KBSNP',
@@ -1145,7 +1146,7 @@ PAYHIP_LINKS = {
 }
 STUDY_PLANNER_PAGE = 'https://payhip.com/b/F5cEU'
 OFFICIAL_RESOURCES = {'book_free_tc_tp1102e': ('official_tc_tp1102e', 'https://publications.gc.ca/collections/collection_2024/tc/T52-14-2004-eng.pdf', 'https://publications.gc.ca/site/eng/9.937769/publication.html')}
-COMING_SOON_BUNDLE_KEYS = {"book_cae_bundle"}
+COMING_SOON_BUNDLE_KEYS = set()
 PRICED_BOOK_KEYS = set(PAYHIP_LINKS) | set(OFFICIAL_RESOURCES)
 PRICE_CATALOG = SheetPrices({k: url.rsplit('/', 1)[-1] for k, url in PAYHIP_LINKS.items()} | {k: v[0] for k, v in OFFICIAL_RESOURCES.items()}, STUDY_PLANNER_PAGE.rsplit('/', 1)[-1])
 
