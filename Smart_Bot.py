@@ -211,7 +211,7 @@ def history_label(previous):
 # ---------------------------------------------------------
 BOOKS_DATABASE = {
     # ------------------ 1. CAE Oxford ATPL 2020 Collection ------------------
-    "book_cae_bundle": {'category_id': 'cat_cae_2020', 'category_name': '📚 CAE Oxford ATPL 2020 Collection', 'title': 'CAE Oxford ATPL 2020 Bundle | 13 Books', 'details': '13 study PDFs from the CAE Oxford ATPL 2020 series: Air Law; Electrics and Electronics; Powerplant; Instrumentation; Mass and Balance; Performance; Flight Planning and Monitoring; Human Performance and Limitations; Meteorology; General Navigation; Radio Navigation; Operational Procedures; and Principles of Flight. Airframes and Systems and Communications are not included.', 'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka7r2k591dg6jdt1d2qv3sbub1a.jpg'},
+    "book_cae_bundle": {'category_id': 'cat_cae_2020', 'category_name': '📚 CAE Oxford ATPL 2020 Collection', 'title': 'CAE Oxford ATPL 2020 Bundle | 14 Books', 'details': '14 study PDFs from the CAE Oxford ATPL 2020 series: Air Law; Electrics and Electronics; Powerplant; Instrumentation; Mass and Balance; Performance; Flight Planning and Monitoring; Human Performance and Limitations; Meteorology; General Navigation; Radio Navigation; Operational Procedures; Principles of Flight; and Communications. Airframes and Systems is not included.', 'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka8ahv98r7p1f31npl10pk1gfg1a.jpg'},
     "book_cae_1": {
         "category_id": "cat_cae_2020",
         "category_name": "📚 CAE Oxford ATPL 2020 Collection",
