@@ -6,6 +6,7 @@ import json
 import uuid
 import gc
 from datetime import datetime, timedelta
+from decimal import Decimal, ROUND_HALF_UP
 from threading import Thread
 
 # Flask Web Server
@@ -79,6 +80,35 @@ TIKTOK_URL = "https://www.tiktok.com/@capt_salemalbarghti"
 PINTEREST_URL = "https://pin.it/1izN38UZ8"
 
 STARS_PER_USD = 50
+# ECB reference rate published 2026-12-18: 1 EUR = 1.0704 USD.
+OXFORD_FX_USD_PER_EUR = Decimal("1.0704")
+OXFORD_EUR_CATEGORIES = frozenset(("cat_cae_2020", "cat_cae_2014"))
+
+
+def euro_reference_price(usd):
+    return (Decimal(str(usd)) / OXFORD_FX_USD_PER_EUR).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def book_price_text(usd, show_eur=False):
+    return f"€{euro_reference_price(usd):.2f}" if show_eur else f"${usd:.2f}"
+
+
+def checkout_usd_value(book):
+    usd = Decimal(str(book.get("price_usd", 0)))
+    if book.get("category_id") not in OXFORD_EUR_CATEGORIES:
+        return usd
+    eur = Decimal(book["catalog_price_eur"]) if "catalog_price_eur" in book else euro_reference_price(usd)
+    return eur * OXFORD_FX_USD_PER_EUR
+
+
+def checkout_quote(cart_items):
+    priced = [(item, checkout_usd_value(item)) for item in cart_items]
+    subtotal = sum((amount for _, amount in priced), Decimal(0))
+    # Each Oxford collection only discounts its complete set; do not stack the legacy cart discount.
+    eligible = sum((amount for item, amount in priced if item.get("category_id") not in OXFORD_EUR_CATEGORIES), Decimal(0))
+    discounted = eligible >= Decimal(50)
+    total = subtotal - (eligible * Decimal("0.10") if discounted else Decimal(0))
+    return subtotal, total, discounted, int(total * STARS_PER_USD)
 PAID_CHECKOUT_PAUSED = True
 PAID_CHECKOUT_MESSAGE = "Paid checkout is temporarily paused while we update book delivery. You can still browse the catalog and claim free items."
 
@@ -402,9 +432,10 @@ BOOKS_DATABASE = {
     "book_cae_bundle": {
         "category_id": "cat_cae_2020",
         "category_name": "📚 CAE Oxford ATPL 2020 Collection",
-        "title": "🌟 COMPLETE CAE OXFORD ATPL SERIES (ALL 14 BOOKS BUNDLE)",
-        "details": "Get the complete 14-Book CAE Oxford ATPL Ground Training Series at a special bundle price!",
+        "title": "🌟 CAE OXFORD ATPL 2020 COMPLETE SET (15 BOOKS)",
+        "details": "The same 15 titles as the individual Oxford 2020 collection, including Performance, at 15% off the individual total.",
         "price_usd": 169.99,
+        "catalog_price_eur": "154.79",
         "cover_url": "AgACAgQAAxkBAAPiapDOAqlpDHxv14CAXfu4XfbtnboAAmkRaxtZgIBQwVg_XJwGiYgBAAMCAAN4AAM9BA",
         "file_url": "https://drive.google.com/drive/folders/1pJPDz-2wzmQwb1RGT7WHBC-C-IbPwX7G?usp=sharing",
     },
@@ -461,6 +492,15 @@ BOOKS_DATABASE = {
         "price_usd": 12.99,
         "cover_url": "AgACAgQAAxkBAAPHapDGKGpJDodtIgE-OShODYSGzhoAAlsRaxtZgIBQREzzMQ-UBYQBAAMCAAN4AAM9BA",
         "file_url": "https://drive.google.com/file/d/1B9-kAttiNbDq0xQ4o3KCTT_SQDGKby3Y/view?usp=sharing",
+    },
+    "book_cae_7": {
+        "category_id": "cat_cae_2020",
+        "category_name": "📚 CAE Oxford ATPL 2020 Collection",
+        "title": "Performance (Book 7)",
+        "details": "CAE Oxford ATPL 2020 reference on aircraft performance.",
+        "price_usd": 12.99,
+        # Add the original cover and configure authorized delivery before enabling checkout for this title.
+        "delivery_pending": True,
     },
     "book_cae_8": {
         "category_id": "cat_cae_2020",
@@ -536,6 +576,16 @@ BOOKS_DATABASE = {
     },
 
     # ------------------ 2. CAE Oxford ATPL 2014 Collection ------------------
+    "book_cae2014_bundle": {
+        "category_id": "cat_cae_2014",
+        "category_name": "📚 CAE Oxford ATPL 2014 Collection",
+        "title": "🌟 CAE OXFORD ATPL 2014 COMPLETE SET (14 BOOKS)",
+        "details": "All 14 individual Oxford 2014 titles, including the combined Mass and Balance / Performance volume, at 15% off the individual total.",
+        "price_usd": 71.331456,  # Legacy equivalent for the existing price classification, not a separate list price.
+        "catalog_price_eur": "66.64",
+        # The website cover is ready; add authorized Telegram delivery and artwork before enabling this listing.
+        "delivery_pending": True,
+    },
     "book_cae2014_1": {
         "category_id": "cat_cae_2014",
         "category_name": "📚 CAE Oxford ATPL 2014 Collection",
@@ -1192,9 +1242,11 @@ BOOKS_DATABASE = {
         "cover_url": "AgACAgQAAxkBAAICrGqSFxdy8IMU3Kkk3RG9JVEdFeNzAAJYEGsb8e6QUO984Vs29daeAQADAgADeAADPQQ",
         "file_url": "https://drive.google.com/file/d/1mddBZSKG0ueibECnakPUYMOKmotV8fQj/view?usp=sharing"
     },
+    # Keep the original ID so buttons on older Telegram messages still resolve safely.
     "book_free_15": {
-        "category_id": "cat_free_books",
-        "category_name": "🎁 Free Aviation Books",
+        "category_id": "cat_aviation_books",
+        "category_name": "📖 Essential Aviation Books",
+        "payhip_price_eur": "5.99",
         "title": "Check Your Aviation English",
         "details": "A self-study preparation book for pilots and ATCOs aiming to achieve ICAO Level 4 English proficiency.",
         "price_usd": 0.0,
@@ -1579,11 +1631,13 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             if book.get("category_id") == data:
                 category_name = book["category_name"]
                 price_usd = book["price_usd"]
-                stars_val = int(price_usd * STARS_PER_USD)
-                if price_usd == 0.0:
+                if book.get("payhip_price_eur"):
+                    buttons.append([InlineKeyboardButton(f"📖 {book['title']} (Payhip, coming soon)", callback_data=f"show_book_{book_id}")])
+                elif price_usd == 0.0:
                     buttons.append([InlineKeyboardButton(f"📖 {book['title']} (FREE)", callback_data=f"show_book_{book_id}")])
                 else:
-                    buttons.append([InlineKeyboardButton(f"📖 {book['title']} (${price_usd})", callback_data=f"show_book_{book_id}")])
+                    price = book_price_text(checkout_usd_value(book), data in OXFORD_EUR_CATEGORIES)
+                    buttons.append([InlineKeyboardButton(f"📖 {book['title']} ({price})", callback_data=f"show_book_{book_id}")])
 
         if buttons:
             buttons.append([InlineKeyboardButton("⬅️ Return to Categories", callback_data="back_to_categories")])
@@ -1593,9 +1647,13 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             if data == "cat_free_books":
                 header_note += "\n\n🎁 *All books in this section are 100% FREE!*"
             elif data == "cat_cae_2020":
-                header_note += "\n\n💡 *Individual manuals are $12.99 each, or get the complete bundle for $169.99!*"
+                single = book_price_text(BOOKS_DATABASE["book_cae_1"]["price_usd"], True)
+                bundle = book_price_text(checkout_usd_value(BOOKS_DATABASE["book_cae_bundle"]), True)
+                header_note += f"\n\n💡 *15 individual manuals: {single} each. Same 15-title bundle: {bundle} (15% off).*"
             elif data == "cat_cae_2014":
-                header_note += "\n\n💡 *All items are $5.99 each!*"
+                single = book_price_text(BOOKS_DATABASE["book_cae2014_1"]["price_usd"], True)
+                bundle = book_price_text(checkout_usd_value(BOOKS_DATABASE["book_cae2014_bundle"]), True)
+                header_note += f"\n\n💡 *14 individual manuals: {single} each. Same 14-title bundle: {bundle} (15% off).*"
             elif data == "cat_faa_books":
                 header_note += "\n\n💡 *All FAA manuals are $14.99 each!*"
             elif data == "cat_aviation_books":
@@ -1611,12 +1669,18 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         if book:
             price_usd = book["price_usd"]
-            stars_val = int(price_usd * STARS_PER_USD)
-            
-            if price_usd == 0.0:
+            in_oxford = book.get("category_id") in OXFORD_EUR_CATEGORIES
+            price_ref = checkout_usd_value(book)
+            stars_val = int(price_ref * STARS_PER_USD)
+
+            payhip_price = book.get("payhip_price_eur")
+            if payhip_price:
+                price_display = f"€{payhip_price} on Payhip when the store opens"
+            elif price_usd == 0.0:
                 price_display = "🎁 FREE"
             else:
-                price_display = f"💵 ${price_usd:.2f} | ⭐ {stars_val} Stars"
+                label = book_price_text(price_ref, in_oxford)
+                price_display = f"💵 {label} | ⭐ {stars_val} Stars"
 
             caption_text = (
                 f"{book['category_name']}\n\n"
@@ -1624,11 +1688,15 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 f"📝 *Overview:*\n{book['details']}\n\n"
                 f"💰 *Price:* {price_display}"
             )
-            paid_paused = PAID_CHECKOUT_PAUSED and price_usd > 0
-            if paid_paused:
+            paid_paused = (PAID_CHECKOUT_PAUSED and price_usd > 0) or book.get("delivery_pending", False)
+            if payhip_price:
+                caption_text += "\n\nThis title is not available for download or purchase in Telegram."
+            elif paid_paused:
                 caption_text += "\n\nPaid checkout is temporarily paused."
             action = (
-                InlineKeyboardButton("Paid checkout paused", callback_data="checkout_paused")
+                InlineKeyboardButton("Payhip store coming soon", callback_data="payhip_coming_soon")
+                if payhip_price
+                else InlineKeyboardButton("Paid checkout paused", callback_data="checkout_paused")
                 if paid_paused
                 else InlineKeyboardButton("🛒 Add to Shopping Cart", callback_data=f"buy_{book_id}")
             )
@@ -1638,6 +1706,10 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 [InlineKeyboardButton("🏠 Main Menu", callback_data="back_to_categories")],
             ])
             
+            if not book.get("cover_url"):
+                sent = await context.bot.send_message(chat_id=chat_id, text=caption_text, parse_mode="Markdown", reply_markup=keyboard)
+                user_cart_messages[user_id] = sent.message_id
+                return
             try:
                 sent_photo = await context.bot.send_photo(
                     chat_id=chat_id,
@@ -1657,6 +1729,10 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 )
                 user_cart_messages[user_id] = sent.message_id
 
+    elif data == "payhip_coming_soon":
+        await query.answer("This title will be available when the Payhip store opens.", show_alert=True)
+        return
+
     elif data == "checkout_paused":
         await send_paid_checkout_pause(query, context)
         return
@@ -1667,7 +1743,10 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if not book:
             await query.message.reply_text("This catalog item is no longer available.")
             return
-        if PAID_CHECKOUT_PAUSED and book.get("price_usd", 0.0) > 0:
+        if book.get("payhip_price_eur"):
+            await query.answer("This title has moved out of Free Books and is not available for download in Telegram.", show_alert=True)
+            return
+        if book.get("delivery_pending") or (PAID_CHECKOUT_PAUSED and book.get("price_usd", 0.0) > 0):
             await send_paid_checkout_pause(query, context)
             return
 
@@ -1699,15 +1778,16 @@ def generate_cart_content(user_id):
         return text, keyboard
 
     text = "🛒 *YOUR SHOPPING CART:*\n\n"
-    total_price_usd = 0.0
+    display_eur = any(item.get("category_id") in OXFORD_EUR_CATEGORIES for item in cart_items)
     keyboard_rows = []
 
     for idx, item in enumerate(cart_items):
         price_usd = item.get("price_usd", 12.99)
         if price_usd > 0.0:
-            total_price_usd += price_usd
-            stars_val = int(price_usd * STARS_PER_USD)
-            text += f"{idx + 1}. 📖 {item['title']} - (💵 ${price_usd:.2f} / ⭐ {stars_val} Stars)\n"
+            item_usd = checkout_usd_value(item)
+            stars_val = int(item_usd * STARS_PER_USD)
+            label = book_price_text(item_usd, display_eur)
+            text += f"{idx + 1}. 📖 {item['title']} - (💵 {label} / ⭐ {stars_val} Stars)\n"
         else:
             text += f"{idx + 1}. 📖 {item['title']} - (🎁 FREE)\n"
         
@@ -1715,20 +1795,17 @@ def generate_cart_content(user_id):
             InlineKeyboardButton(f"🗑️ Remove: {item['title'][:25]}...", callback_data=f"remove_cart_{idx}")
         ])
 
-    discount_applied = False
-    final_price_usd = total_price_usd
-    if total_price_usd >= 50.0:
-        final_price_usd = total_price_usd * 0.90
-        discount_applied = True
+    total_price_usd, final_price_usd, discount_applied, total_stars = checkout_quote(cart_items)
 
-    total_stars = int(final_price_usd * STARS_PER_USD)
-
-    text += f"\n📊 *Subtotal:* ${total_price_usd:.2f}"
+    subtotal_label = book_price_text(total_price_usd, display_eur)
+    final_label = book_price_text(final_price_usd, display_eur)
+    text += f"\n📊 *Subtotal:* {subtotal_label}"
     if discount_applied:
-        text += f"\n🔥 *10% Discount Applied!*"
-        text += f"\n💳 *Final Total:* ${final_price_usd:.2f} (⭐ {total_stars} Stars)\n\n"
+        discount_note = "10% discount on eligible items" if display_eur else "10% discount applied"
+        text += f"\n🔥 *{discount_note}!*"
+        text += f"\n💳 *Final Total:* {final_label} (⭐ {total_stars} Stars)\n\n"
     else:
-        text += f"\n💳 *Total:* ${final_price_usd:.2f} (⭐ {total_stars} Stars)\n\n"
+        text += f"\n💳 *Total:* {final_label} (⭐ {total_stars} Stars)\n\n"
 
     hours, minutes = get_cart_remaining_time(user_id)
     text += f"⏰ *Cart expires in:* {hours}h {minutes}m\n\n"
@@ -1789,14 +1866,7 @@ async def start_telegram_stars_checkout(query, user_id, context):
         await query.message.reply_text("🛒 Your cart is empty!")
         return
 
-    total_price_usd = 0.0
-    for item in cart_items:
-        total_price_usd += item.get("price_usd", 0.0)
-
-    if total_price_usd >= 50.0:
-        total_price_usd *= 0.90
-
-    total_stars = int(total_price_usd * STARS_PER_USD)
+    _, _, _, total_stars = checkout_quote(cart_items)
 
     if total_stars == 0:
         try:
@@ -1989,11 +2059,8 @@ async def successful_payment_handler(update: Update, context: ContextTypes.DEFAU
             await update.message.reply_text("❌ No items in cart")
             return
         
-        total_price_usd = sum(item.get("price_usd", 0.0) for item in cart_items)
-        discount_applied = False
-        if total_price_usd >= 50.0:
-            total_price_usd *= 0.90
-            discount_applied = True
+        _, quoted_total, discount_applied, _ = checkout_quote(cart_items)
+        total_price_usd = float(quoted_total)
 
         purchase_time = datetime.now()
         
