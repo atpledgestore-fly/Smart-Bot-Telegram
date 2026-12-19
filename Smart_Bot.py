@@ -3,14 +3,11 @@ import time
 import os
 import asyncio
 import json
-import uuid
-import gc
 import re
 from functools import lru_cache
 from urllib.error import URLError
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from datetime import datetime, timedelta
-from decimal import Decimal, ROUND_HALF_UP
 from threading import Thread
 
 # Flask Web Server
@@ -41,7 +38,6 @@ from telegram import (
     InlineKeyboardMarkup,
     InputFile,
     Update,
-    LabeledPrice,
 )
 from telegram.ext import (
     ApplicationBuilder,
@@ -84,26 +80,12 @@ INSTAGRAM_URL = "https://www.instagram.com/capt.salem_albarghti"
 TIKTOK_URL = "https://www.tiktok.com/@capt_salemalbarghti"
 PINTEREST_URL = "https://pin.it/1izN38UZ8"
 
-STARS_PER_USD = 50
-# ECB reference rate published 2026-12-18: 1 EUR = 1.0704 USD.
-OXFORD_FX_USD_PER_EUR = Decimal("1.0704")
-OXFORD_EUR_CATEGORIES = frozenset(("cat_cae_2020", "cat_cae_2014"))
 
 
-def euro_reference_price(usd):
-    return (Decimal(str(usd)) / OXFORD_FX_USD_PER_EUR).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-def book_price_text(usd, show_eur=False):
-    return f"€{euro_reference_price(usd):.2f}" if show_eur else f"${usd:.2f}"
 
 
-def checkout_usd_value(book):
-    usd = Decimal(str(book.get("price_usd", 0)))
-    if book.get("category_id") not in OXFORD_EUR_CATEGORIES:
-        return usd
-    eur = Decimal(book["catalog_price_eur"]) if "catalog_price_eur" in book else euro_reference_price(usd)
-    return eur * OXFORD_FX_USD_PER_EUR
 
 
 class DoNotFollowCoverRedirects(HTTPRedirectHandler):
@@ -135,16 +117,6 @@ async def catalog_photo_argument(cover):
     return cover
 
 
-def checkout_quote(cart_items):
-    priced = [(item, checkout_usd_value(item)) for item in cart_items]
-    subtotal = sum((amount for _, amount in priced), Decimal(0))
-    # Each Oxford collection only discounts its complete set; do not stack the legacy cart discount.
-    eligible = sum((amount for item, amount in priced if item.get("category_id") not in OXFORD_EUR_CATEGORIES), Decimal(0))
-    discounted = eligible >= Decimal(50)
-    total = subtotal - (eligible * Decimal("0.10") if discounted else Decimal(0))
-    return subtotal, total, discounted, int(total * STARS_PER_USD)
-PAID_CHECKOUT_PAUSED = True
-PAID_CHECKOUT_MESSAGE = "Paid checkout is temporarily paused while we update book delivery. You can still browse the catalog and claim free items."
 
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
@@ -152,17 +124,9 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-user_carts = {}
-user_cart_messages = {}
-user_agreed_terms = set()
-user_cart_timestamps = {}
 completed_orders = {}
 order_history = {}
-user_last_message_id = {}
-cart_creation_notified = set()
-user_expecting_donation = {}  # Track users who are expected to enter donation amount
 
-CART_EXPIRY_HOURS = 24
 BACKUP_FILE = "orders_backup.json"
 
 
@@ -194,266 +158,45 @@ def load_order_history():
 # ---------------------------------------------------------
 # Cart Management
 # ---------------------------------------------------------
-def cleanup_old_carts():
-    now = datetime.now()
-    expired_users = []
-    
-    for user_id, timestamp in user_cart_timestamps.items():
-        if now - timestamp > timedelta(hours=CART_EXPIRY_HOURS):
-            expired_users.append(user_id)
-    
-    for user_id in expired_users:
-        user_carts.pop(user_id, None)
-        user_cart_messages.pop(user_id, None)
-        user_cart_timestamps.pop(user_id, None)
-        logger.info(f"Cart deleted for user {user_id}")
-    
-    if expired_users:
-        gc.collect()
-    
-    return expired_users
 
-def update_cart_timestamp(user_id):
-    user_cart_timestamps[user_id] = datetime.now()
 
-def get_cart_remaining_time(user_id):
-    if user_id in user_cart_timestamps:
-        expiry = user_cart_timestamps[user_id] + timedelta(hours=CART_EXPIRY_HOURS)
-        remaining = expiry - datetime.now()
-        if remaining.total_seconds() > 0:
-            hours = int(remaining.total_seconds() // 3600)
-            minutes = int((remaining.total_seconds() % 3600) // 60)
-            return hours, minutes
-    return 0, 0
 
 # ---------------------------------------------------------
 # Admin Notification System
 # ---------------------------------------------------------
-async def send_admin_notification(context, order_data, is_free_items=False):
-    """Send purchase notification to private channel and admin DM"""
-    order_id = f"ORD-{uuid.uuid4().hex[:8].upper()}"
-    order_data['order_id'] = order_id
-    
-    now = datetime.now()
-    date_str = now.strftime("%Y-%m-%d")
-    time_str = now.strftime("%H:%M:%S")
-    
-    items_list = "\n".join([f"📚 {i+1}. {item['title']}" for i, item in enumerate(order_data['items'])])
-    
-    if is_free_items:
-        order_type = "🎁 FREE ITEMS CLAIMED"
-    else:
-        order_type = "💰 NEW PURCHASE"
-    
-    admin_message = f"""
-🔔 *{order_type}* 🔔
-
-━━━━━━━━━━━━━━━━━━━━━
-📋 *ORDER DETAILS:*
-━━━━━━━━━━━━━━━━━━━━━
-
-🆔 Order ID: `{order_id}`
-👤 User ID: `{order_data['user_id']}`
-📝 Username: @{order_data.get('user_name', 'Unknown')}
-👨‍✈️ Full Name: {order_data.get('full_name', 'Unknown')}
-
-━━━━━━━━━━━━━━━━━━━━━
-📚 *ITEMS:*
-━━━━━━━━━━━━━━━━━━━━━
-{items_list}
-
-━━━━━━━━━━━━━━━━━━━━━
-💰 *PAYMENT DETAILS:*
-━━━━━━━━━━━━━━━━━━━━━
-💵 USD Amount: ${order_data['total_usd']:.2f}
-⭐ Telegram Stars: {order_data['total_stars']} Stars
-💳 Payment ID: `{order_data.get('charge_id', 'N/A')}`
-
-━━━━━━━━━━━━━━━━━━━━━
-📅 *DATE & TIME:*
-━━━━━━━━━━━━━━━━━━━━━
-📆 Date: {date_str}
-⏰ Time: {time_str} UTC
-
-━━━━━━━━━━━━━━━━━━━━━
-📊 *SUMMARY:*
-━━━━━━━━━━━━━━━━━━━━━
-📦 Total Items: {len(order_data['items'])}
-🎁 Free Items: {order_data.get('free_items', 0)}
-💎 Paid Items: {order_data.get('paid_items', 0)}
-🔥 Discount: {'Yes (10%)' if order_data.get('discount_applied') else 'No'}
-"""
-
-    if is_free_items:
-        admin_message += "\n🎁 *FREE ITEMS - NO PAYMENT REQUIRED*\n"
-    
-    admin_message += "━━━━━━━━━━━━━━━━━━━━━"
-    
-    completed_orders[order_id] = order_data
-    order_history[order_id] = order_data
-    save_order_backup(order_data)
-    
-    channel_sent = False
-    try:
-        await context.bot.send_message(
-            chat_id=NOTIFICATION_CHANNEL_ID,
-            text=admin_message,
-            parse_mode="Markdown"
-        )
-        logger.info(f"✅ Order notification sent to private channel for order {order_id}")
-        channel_sent = True
-    except Exception as e:
-        logger.error(f"❌ Failed to send to channel: {e}")
-    
-    try:
-        if channel_sent:
-            short_notification = (
-                f"📢 *New Order Received!*\n\n"
-                f"🆔 Order ID: `{order_id}`\n"
-                f"👤 User: @{order_data.get('user_name', 'Unknown')}\n"
-                f"💰 Amount: ${order_data['total_usd']:.2f}\n"
-                f"📅 Date: {date_str} {time_str}\n\n"
-                f"📋 *Full details in private channel.*"
-            )
-            await context.bot.send_message(
-                chat_id=ADMIN_USER_ID,
-                text=short_notification,
-                parse_mode="Markdown"
-            )
-        else:
-            await context.bot.send_message(
-                chat_id=ADMIN_USER_ID,
-                text=admin_message,
-                parse_mode="Markdown"
-            )
-        logger.info(f"✅ Admin DM notification sent for order {order_id}")
-    except Exception as e:
-        logger.error(f"❌ Failed to send admin DM notification: {e}")
-    
-    return order_id
 
 # ---------------------------------------------------------
 # Cart Expiry Notifications
 # ---------------------------------------------------------
-async def send_cart_expiry_notice(user_id, context, hours_remaining):
-    try:
-        message = f"""
-⏰ *CART EXPIRY WARNING*
 
-Your shopping cart will expire soon!
-
-⏳ Time Remaining: {hours_remaining} hours
-
-⚠️ *IMPORTANT:*
-Your cart will be automatically deleted after 24 hours.
-Please complete your purchase before the time runs out.
-
-💡 *TIP:* You can remove items manually using the "Remove" button.
-"""
-        await context.bot.send_message(
-            chat_id=user_id,
-            text=message,
-            parse_mode="Markdown"
-        )
-    except Exception as e:
-        logger.error(f"Failed to send expiry notice: {e}")
-
-async def check_cart_expiry(context):
-    now = datetime.now()
-    
-    for user_id, timestamp in list(user_cart_timestamps.items()):
-        hours_passed = (now - timestamp).total_seconds() / 3600
-        
-        if hours_passed >= 18 and hours_passed < 19:
-            await send_cart_expiry_notice(user_id, context, 6)
-        
-        elif hours_passed >= 23 and hours_passed < 24:
-            await send_cart_expiry_notice(user_id, context, 1)
-        
-        elif hours_passed >= 24:
-            user_carts.pop(user_id, None)
-            user_cart_messages.pop(user_id, None)
-            user_cart_timestamps.pop(user_id, None)
-            
-            try:
-                await context.bot.send_message(
-                    chat_id=user_id,
-                    text="🗑️ *Cart automatically deleted*\n\nYour cart has expired (24 hours).",
-                    parse_mode="Markdown"
-                )
-            except:
-                pass
 
 # ---------------------------------------------------------
 # Sales Report
 # ---------------------------------------------------------
 async def sales_report_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user_id = update.effective_user.id
-    
-    if user_id != ADMIN_USER_ID:
-        await update.message.reply_text("❌ This command is for admin only")
+    if update.effective_user.id != ADMIN_USER_ID:
+        await update.message.reply_text("This command is for the admin only.")
         return
-    
-    if not completed_orders:
-        await update.message.reply_text("📊 No sales recorded yet")
-        return
-    
-    total_orders = len(completed_orders)
-    total_revenue = sum(order.get('total_usd', 0) for order in completed_orders.values())
-    total_stars = sum(order.get('total_stars', 0) for order in completed_orders.values())
-    
-    today = datetime.now().date()
-    today_orders = [o for o in completed_orders.values() if o.get('date') == today.strftime("%Y-%m-%d")]
-    today_revenue = sum(o.get('total_usd', 0) for o in today_orders)
-    
-    report = f"""
-📊 *SALES REPORT*
+    await update.message.reply_text(f"Historical Telegram records: {len(order_history)}. Current sales, if any, are in the Payhip dashboard.")
 
-━━━━━━━━━━━━━━━━━━━━━
-📦 Total Orders: {total_orders}
-💰 Total Revenue: ${total_revenue:.2f}
-⭐ Total Stars: {total_stars}
-
-📅 Today's Orders: {len(today_orders)}
-💵 Today's Revenue: ${today_revenue:.2f}
-━━━━━━━━━━━━━━━━━━━━━
-"""
-    
-    await update.message.reply_text(report, parse_mode="Markdown")
 
 # ---------------------------------------------------------
 # Order History
 # ---------------------------------------------------------
 async def orders_history_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
-    
-    user_orders = [o for o in completed_orders.values() if o.get('user_id') == user_id]
-    
-    if not user_orders:
-        text = "📋 *No Previous Orders Found*\n\nYou don't have any previous orders yet."
-        markup = InlineKeyboardMarkup([
-            [InlineKeyboardButton("⬅️ Return to Main Menu", callback_data="back_to_categories")]
-        ])
-        await update.message.reply_text(text, parse_mode="Markdown", reply_markup=markup)
-        return
-    
-    history_text = f"📋 *YOUR ORDER HISTORY* ({len(user_orders)} orders):\n\n"
-    
-    for i, order in enumerate(user_orders[-10:], 1):
-        history_text += f"""
-━━━━━━━━━━━━━━━━━━━━━
-📦 *Order {i}:*
-🆔 ID: `{order.get('order_id', 'N/A')}`
-📅 Date: {order.get('date', 'N/A')} {order.get('time', '')}
-💰 Amount: ${order.get('total_usd', 0):.2f}
-📚 Items: {len(order.get('items', []))} items
-━━━━━━━━━━━━━━━━━━━━━
-"""
-    
-    markup = InlineKeyboardMarkup([
-        [InlineKeyboardButton("⬅️ Return to Main Menu", callback_data="back_to_categories")]
-    ])
-    await update.message.reply_text(history_text, parse_mode="Markdown", reply_markup=markup)
+    previous = [o for o in order_history.values() if o.get("user_id") == user_id]
+    await update.message.reply_text(history_label(previous), reply_markup=get_shop_categories_keyboard())
+
+
+def history_label(previous):
+    rows = ["Previous Telegram orders. New orders are in your Payhip receipts and account."]
+    if not previous:
+        rows.append("No previous Telegram orders found.")
+    for item in previous[-10:]:
+        rows.append(f"{item.get('order_id', 'No reference')} | {item.get('date', 'Date not available')} | {len(item.get('items') or [])} item(s)")
+    return "\n".join(rows)
+
 
 # ---------------------------------------------------------
 # Books Database - PLACEHOLDER
@@ -1331,9 +1074,104 @@ BOOKS_DATABASE = {
 # ---------------------------------------------------------
 # Keyboards
 # ---------------------------------------------------------
-def get_terms_keyboard():
+# Product pages verified from the Payhip dashboard. No checkout URLs or delivery URLs.
+# Prices are catalog labels; the published product page is authoritative.
+PAYHIP_LINKS = {
+    'book_asa_1': ('https://payhip.com/b/yuvhZ', '€14.99'),
+    'book_asa_10': ('https://payhip.com/b/uv6Qt', '€6.99'),
+    'book_asa_11': ('https://payhip.com/b/yK24B', 'Price to be confirmed'),
+    'book_asa_2': ('https://payhip.com/b/0vYD9', 'Price to be confirmed'),
+    'book_asa_3': ('https://payhip.com/b/vRVe6', 'Price to be confirmed'),
+    'book_asa_4': ('https://payhip.com/b/BIV1U', 'Price to be confirmed'),
+    'book_asa_5': ('https://payhip.com/b/ym2t5', 'Price to be confirmed'),
+    'book_asa_6': ('https://payhip.com/b/r0jef', 'Price to be confirmed'),
+    'book_asa_7': ('https://payhip.com/b/a0m1N', 'Price to be confirmed'),
+    'book_asa_8': ('https://payhip.com/b/yA2xk', '€3.99'),
+    'book_asa_9': ('https://payhip.com/b/VhPtT', 'Price to be confirmed'),
+    'book_aviation_1': ('https://payhip.com/b/uv6Qt', '€6.99'),
+    'book_aviation_2': ('https://payhip.com/b/t8N0x', 'Price to be confirmed'),
+    'book_aviation_3': ('https://payhip.com/b/tpG3Z', 'Price to be confirmed'),
+    'book_cae2014_1': ('https://payhip.com/b/j1sqE', '€5.60'),
+    'book_cae2014_10': ('https://payhip.com/b/swWZ7', '€5.60'),
+    'book_cae2014_11': ('https://payhip.com/b/PQWme', '€5.60'),
+    'book_cae2014_12': ('https://payhip.com/b/qpEFJ', '€5.60'),
+    'book_cae2014_13': ('https://payhip.com/b/Toij1', '€5.60'),
+    'book_cae2014_14': ('https://payhip.com/b/FCPiA', '€5.60'),
+    'book_cae2014_15': ('https://payhip.com/b/FYLIK', '€5.60'),
+    'book_cae2014_2': ('https://payhip.com/b/IPi2L', '€5.60'),
+    'book_cae2014_3': ('https://payhip.com/b/GFx0b', '€5.60'),
+    'book_cae2014_4': ('https://payhip.com/b/r4qbj', '€5.60'),
+    'book_cae2014_5': ('https://payhip.com/b/jl56v', '€5.60'),
+    'book_cae2014_6': ('https://payhip.com/b/BIcYG', '€5.60'),
+    'book_cae2014_8': ('https://payhip.com/b/mrh42', '€5.60'),
+    'book_cae2014_9': ('https://payhip.com/b/m50TB', '€5.60'),
+    'book_cae2014_bundle': ('https://payhip.com/b/TC0ul', '€66.64'),
+    'book_cae_1': ('https://payhip.com/b/RvkZA', '€12.14'),
+    'book_cae_10': ('https://payhip.com/b/UfBgP', '€12.14'),
+    'book_cae_11': ('https://payhip.com/b/uwXeW', '€12.14'),
+    'book_cae_12': ('https://payhip.com/b/04wk8', '€12.14'),
+    'book_cae_13': ('https://payhip.com/b/R82yG', '€12.14'),
+    'book_cae_14': ('https://payhip.com/b/adflQ', '€12.14'),
+    'book_cae_15': ('https://payhip.com/b/WkVUN', '€12.14'),
+    'book_cae_2': ('https://payhip.com/b/IlPN7', '€12.14'),
+    'book_cae_3': ('https://payhip.com/b/Jri0m', '€12.14'),
+    'book_cae_4': ('https://payhip.com/b/HkVmo', '€12.14'),
+    'book_cae_5': ('https://payhip.com/b/DXVuq', '€12.14'),
+    'book_cae_6': ('https://payhip.com/b/6Z9FJ', '€12.14'),
+    'book_cae_7': ('https://payhip.com/b/xSbY1', '€12.14'),
+    'book_cae_8': ('https://payhip.com/b/QezCc', '€12.14'),
+    'book_cae_9': ('https://payhip.com/b/W8gbA', '€12.14'),
+    'book_cae_bundle': ('https://payhip.com/b/TCRh3', '€154.79'),
+    'book_faa_1': ('https://payhip.com/b/OiTVH', '€3.99'),
+    'book_faa_10': ('https://payhip.com/b/oWjFl', '€3.99'),
+    'book_faa_11': ('https://payhip.com/b/GgyON', '€3.99'),
+    'book_faa_12': ('https://payhip.com/b/59aPG', '€3.99'),
+    'book_faa_13': ('https://payhip.com/b/FY5lk', '€3.99'),
+    'book_faa_14': ('https://payhip.com/b/I6b0U', '€3.99'),
+    'book_faa_15': ('https://payhip.com/b/cgXsM', '€3.99'),
+    'book_faa_2': ('https://payhip.com/b/XnL9N', '€3.99'),
+    'book_faa_3': ('https://payhip.com/b/6P29z', '€3.99'),
+    'book_faa_4': ('https://payhip.com/b/rvDg7', '€3.99'),
+    'book_faa_5': ('https://payhip.com/b/p56tR', '€3.99'),
+    'book_faa_6': ('https://payhip.com/b/aBHpv', '€3.99'),
+    'book_faa_7': ('https://payhip.com/b/4Kwde', '€3.99'),
+    'book_faa_8': ('https://payhip.com/b/V0ah4', '€3.99'),
+    'book_faa_9': ('https://payhip.com/b/kERf0', '€3.99'),
+    'book_free_1': ('https://payhip.com/b/IeLAb', 'Free'),
+    'book_free_10': ('https://payhip.com/b/EyqOt', 'Free'),
+    'book_free_12': ('https://payhip.com/b/dDykM', 'Free'),
+    'book_free_14': ('https://payhip.com/b/WfFVz', 'Free'),
+    'book_free_15': ('https://payhip.com/b/rE9qw', '€5.99'),
+    'book_free_16': ('https://payhip.com/b/f74Ia', 'Free'),
+    'book_free_3': ('https://payhip.com/b/r16Y9', 'Free'),
+    'book_free_4': ('https://payhip.com/b/vE0uy', 'Free'),
+    'book_free_5': ('https://payhip.com/b/N0Iqm', 'Free'),
+    'book_free_6': ('https://payhip.com/b/pd3rz', 'Free'),
+    'book_free_7': ('https://payhip.com/b/KLBHb', 'Free'),
+    'book_free_8': ('https://payhip.com/b/PufEB', 'Free'),
+    'book_free_9': ('https://payhip.com/b/fiyFP', 'Free'),
+}
+STUDY_PLANNER_PAGE = 'https://payhip.com/b/F5cEU'
+
+CATALOG_NOTE = "Orders and downloads are handled on the Payhip site. Listings that haven't opened yet will show Coming Soon."
+
+
+def listing_markup(book_id):
+    book = BOOKS_DATABASE[book_id]
+    rows = []
+    if book_id in PAYHIP_LINKS:
+        rows.append([InlineKeyboardButton("View on Payhip", url=PAYHIP_LINKS[book_id][0])])
+    rows.extend([
+        [InlineKeyboardButton("Back to category", callback_data=book["category_id"])],
+        [InlineKeyboardButton("Main menu", callback_data="back_to_categories")],
+    ])
+    return InlineKeyboardMarkup(rows)
+
+
+def support_markup():
     return InlineKeyboardMarkup([
-        [InlineKeyboardButton("✅ I Agree to Terms & Conditions", callback_data="agree_terms")]
+        [InlineKeyboardButton("View Study Planner on Payhip", url=STUDY_PLANNER_PAGE)],
+        [InlineKeyboardButton("Main menu", callback_data="back_to_categories")],
     ])
 
 def get_whatsapp_keyboard():
@@ -1364,11 +1202,10 @@ def get_shop_categories_keyboard():
         [InlineKeyboardButton("🎬 CAE Oxford ATPL CBT Videos", callback_data="cat_cbt_videos")],
         [InlineKeyboardButton("✈️ ASA Pilot Manuals & Guides", callback_data="cat_asa_pilot")],
         [InlineKeyboardButton("📖 Essential Aviation Books", callback_data="cat_aviation_books")],
-        [InlineKeyboardButton("🛒 View Shopping Cart", callback_data="view_cart")],
         [InlineKeyboardButton("📋 Order History", callback_data="view_orders")],
         [InlineKeyboardButton("🌐 Connect on Social Media", callback_data="socials_menu")],
         [InlineKeyboardButton("💡 Suggestions & Book Requests", callback_data="suggestions_menu")],
-        [InlineKeyboardButton("⭐ Support & Contribute", callback_data="donate_menu")],
+        [InlineKeyboardButton("Support ATPL EDGE", callback_data="donate_menu")],
     ]
     return InlineKeyboardMarkup(keyboard)
 
@@ -1376,814 +1213,129 @@ def get_shop_categories_keyboard():
 # Core Handlers
 # ---------------------------------------------------------
 async def post_init(application):
-    await application.bot.delete_my_commands()
-    
-    commands = [
-        BotCommand("start", "🚀 Launch the bot"),
-        BotCommand("shop", "🛒 Browse catalog"),
-        BotCommand("cart", "🛒 View cart"),
-        BotCommand("orders", "📋 Order history"),
-        BotCommand("socials", "🌐 Social media"),
-        BotCommand("donate", "⭐ Support development"),
-        BotCommand("help", "❓ Get help"),
-    ]
-    await application.bot.set_my_commands(commands)
-    
+    await application.bot.set_my_commands([
+        BotCommand("start", "Open the catalog"),
+        BotCommand("shop", "Browse books"),
+        BotCommand("orders", "View previous Telegram orders"),
+        BotCommand("socials", "Social media"),
+        BotCommand("donate", "View the Study Planner on Payhip"),
+        BotCommand("help", "Get help"),
+        BotCommand("paysupport", "Get help with a previous payment"),
+    ])
     load_order_history()
-    
-    if hasattr(application, 'job_queue') and application.job_queue:
-        application.job_queue.run_repeating(
-            check_cart_expiry,
-            interval=3600,
-            first=10
-        )
-        logger.info("Cart expiry check scheduled")
 
-async def check_terms(update: Update, context: ContextTypes.DEFAULT_TYPE) -> bool:
-    user_id = update.effective_user.id
-    if user_id not in user_agreed_terms:
-        terms_text = (
-            "⚖️ *TERMS AND CONDITIONS*\n\n"
-            "Welcome to ATPL Edge Store. Before accessing our materials, you must accept our terms:\n\n"
-            "1️⃣ All digital materials are for personal educational use only.\n"
-            "2️⃣ Redistribution or commercial resale is strictly prohibited.\n"
-            "3️⃣ Payments are final and non-refundable once content is delivered.\n\n"
-            "Click the button below to accept:"
-        )
-        if update.callback_query and update.callback_query.message:
-            await update.callback_query.message.reply_text(terms_text, parse_mode="Markdown", reply_markup=get_terms_keyboard())
-        elif update.message:
-            await update.message.reply_text(terms_text, parse_mode="Markdown", reply_markup=get_terms_keyboard())
-        return False
-    return True
+
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not await check_terms(update, context):
-        return
-
-    user_name = update.effective_user.first_name
-    welcome_msg = (
-        f"👨‍✈️ *Welcome aboard, Captain {user_name}!*\n\n"
-        "✈️ Welcome to *ATPL Edge Store*, your destination for professional aviation training materials.\n\n"
-        "📚 Select from the options below:"
-    )
     if update.message:
-        await update.message.reply_text(welcome_msg, parse_mode="Markdown", reply_markup=get_shop_categories_keyboard())
+        await update.message.reply_text(f"Welcome to the ATPL EDGE catalog.\n\n{CATALOG_NOTE}", reply_markup=get_shop_categories_keyboard())
+
 
 async def shop_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not await check_terms(update, context):
-        return
+    await update.message.reply_text(f"ATPL EDGE Catalog\n\n{CATALOG_NOTE}\n\nChoose a category:", reply_markup=get_shop_categories_keyboard())
 
-    shop_text = "🛒 *ATPL Edge Store Catalog*\n\n📚 Explore our library of aviation manuals. Select a category:"
-    await update.message.reply_text(shop_text, parse_mode="Markdown", reply_markup=get_shop_categories_keyboard())
 
 async def cart_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not await check_terms(update, context):
-        return
+    await update.message.reply_text("There is no Telegram cart. Choose your book and open its Payhip page.", reply_markup=get_shop_categories_keyboard())
 
-    user_id = update.effective_user.id
-    await show_or_update_active_cart(update.effective_chat.id, user_id, context, update.message)
 
 async def socials_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not await check_terms(update, context):
-        return
+    await update.message.reply_text("Find ATPL EDGE on social media:", reply_markup=get_socials_keyboard())
 
-    text = "🌐 *Find us on the following platforms:*"
-    await update.message.reply_text(text, parse_mode="Markdown", reply_markup=get_socials_keyboard())
 
 async def donate_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not await check_terms(update, context):
-        return
+    await update.message.reply_text("The ATPL EDGE Study Planner is a printable PDF on Payhip. When available, you can download it free or choose to pay more to support ATPL EDGE.", reply_markup=support_markup())
 
-    user_id = update.effective_user.id
-    text = (
-        "⭐ *Support ATPL Edge Development*\n\n"
-        "💙 You can support the ongoing maintenance and development of the aviation training platform by donating any number of Telegram Stars you prefer.\n\n"
-        "📝 *Please send the number of stars you would like to donate as a message now.*\n\n"
-        "Example: `50` or `100` or `500`"
-    )
-    
-    user_expecting_donation[user_id] = True
-    
-    await update.message.reply_text(text, parse_mode="Markdown")
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not await check_terms(update, context):
-        return
+    await update.message.reply_text(f"For book or payment support, email {STORE_EMAIL}. If you have an order, include your order reference, but do not send payment credentials.", reply_markup=get_whatsapp_keyboard())
 
-    help_text = (
-        "✈️ *ATPL Edge Support Center*\n\n"
-        "📧 For support, inquiries, or book requests:\n\n"
-        f"📧 *Email:* {STORE_EMAIL}"
-    )
-    await update.message.reply_text(help_text, parse_mode="Markdown", reply_markup=get_whatsapp_keyboard())
 
 # ---------------------------------------------------------
 # Text Message Handler (For Manual Donation Input)
 # ---------------------------------------------------------
-async def handle_text_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Handle text messages for manual donation input"""
-    user_id = update.effective_user.id
-    
-    if user_expecting_donation.get(user_id, False):
-        text_val = update.message.text.strip()
-        
-        try:
-            stars_val = int(text_val)
-            if stars_val <= 0:
-                raise ValueError()
-            
-            user_expecting_donation[user_id] = False
-            
-            usd_val = stars_val / STARS_PER_USD
-            title_text = f"ATPL Edge Custom Contribution ({stars_val} Stars)"
-            
-            await start_telegram_donation_checkout_manual(update, context, usd_val, stars_val, title_text)
-            
-        except ValueError:
-            await update.message.reply_text(
-                "❌ *Invalid input!*\n\n"
-                "Please enter a valid positive number for Telegram Stars.\n"
-                "Example: `50` or `100`",
-                parse_mode="Markdown"
-            )
-        return
 
 # ---------------------------------------------------------
 # Manual Donation Checkout
 # ---------------------------------------------------------
-async def start_telegram_donation_checkout_manual(update, context, usd_amount, stars_amount, title):
-    """Create invoice for manual star donation"""
-    user_id = update.effective_user.id
-    payload = f"atpl_edge_donation_{user_id}_{int(time.time())}"
-    currency = "XTR"
-    
-    description = f"Supporting ATPL Edge with {stars_amount} Stars (${usd_amount:.2f}) contribution."
-    
-    prices = [LabeledPrice(title, stars_amount)]
-    chat_id = update.effective_chat.id
-    
-    try:
-        await context.bot.send_invoice(
-            chat_id=chat_id,
-            title=title,
-            description=description,
-            payload=payload,
-            provider_token="",
-            currency=currency,
-            prices=prices,
-            start_parameter="donation-payment",
-        )
-        logger.info(f"Manual donation invoice sent to user {user_id} for {stars_amount} stars")
-    except Exception as e:
-        logger.error(f"Error sending manual donation invoice: {e}")
-        await update.message.reply_text(
-            "❌ An error occurred while processing your donation. Please try again.",
-            parse_mode="Markdown"
-        )
 
 # ---------------------------------------------------------
 # Callback Handler
 # ---------------------------------------------------------
 async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
+    if not query or not query.message:
+        return
     await query.answer()
-
-    user_id = query.from_user.id
     chat_id = query.message.chat_id
-    data = query.data
-
-    try:
-        await query.message.delete()
-    except:
-        pass
-
-    if data == "agree_terms":
-        user_agreed_terms.add(user_id)
-        text = "✅ *Terms Accepted!*\n\n👨‍✈️ Welcome to ATPL Edge Store. Select from the options below:"
-        markup = get_shop_categories_keyboard()
-        sent = await context.bot.send_message(chat_id=chat_id, text=text, reply_markup=markup, parse_mode="Markdown")
-        user_cart_messages[user_id] = sent.message_id
-        return
-
-    if data != "agree_terms" and not await check_terms(update, context):
-        return
-
-    cleanup_old_carts()
-
-    if data == "back_to_categories":
-        text = "🛒 *ATPL Edge Store Catalog*\n\n📚 Select a category:"
-        markup = get_shop_categories_keyboard()
-        sent = await context.bot.send_message(chat_id=chat_id, text=text, reply_markup=markup, parse_mode="Markdown")
-        user_cart_messages[user_id] = sent.message_id
-        return
-
+    data = query.data or ""
+    if data in {"agree_terms", "back_to_categories", "view_cart", "checkout_telegram_stars", "checkout_paused"} or data.startswith("remove_cart_"):
+        await context.bot.send_message(chat_id=chat_id, text=f"ATPL EDGE Catalog\n\n{CATALOG_NOTE}", reply_markup=get_shop_categories_keyboard())
     elif data == "socials_menu":
-        text = "🌐 *Find us on the following platforms:*"
-        markup = get_socials_keyboard()
-        sent = await context.bot.send_message(chat_id=chat_id, text=text, reply_markup=markup, parse_mode="Markdown")
-        user_cart_messages[user_id] = sent.message_id
-        return
-
+        await context.bot.send_message(chat_id=chat_id, text="Find ATPL EDGE on social media:", reply_markup=get_socials_keyboard())
     elif data == "suggestions_menu":
-        text = (
-            "💡 *Suggestions & Book Requests*\n\n"
-            "📧 For suggestions or book requests:\n\n"
-            f"📧 *Email:* {STORE_EMAIL}"
-        )
-        markup = InlineKeyboardMarkup([
-            [InlineKeyboardButton("💬 Contact via WhatsApp", url=WHATSAPP_URL)],
-            [InlineKeyboardButton("⬅️ Return to Main Menu", callback_data="back_to_categories")]
-        ])
-        sent = await context.bot.send_message(chat_id=chat_id, text=text, reply_markup=markup, parse_mode="Markdown")
-        user_cart_messages[user_id] = sent.message_id
-        return
-
+        await context.bot.send_message(chat_id=chat_id, text=f"For suggestions or book requests, email {STORE_EMAIL}.", reply_markup=get_whatsapp_keyboard())
     elif data == "donate_menu":
-        text = (
-            "⭐ *Support ATPL Edge Development*\n\n"
-            "💙 You can support the ongoing maintenance and development of the aviation training platform by donating any number of Telegram Stars you prefer.\n\n"
-            "📝 *Please send the number of stars you would like to donate as a message now.*\n\n"
-            "Example: `50` or `100` or `500`"
-        )
-        
-        user_expecting_donation[user_id] = True
-
-        keyboard = InlineKeyboardMarkup([
-            [InlineKeyboardButton("⬅️ Return to Main Menu", callback_data="back_to_categories")]
-        ])
-        
-        sent = await context.bot.send_message(chat_id=chat_id, text=text, reply_markup=keyboard, parse_mode="Markdown")
-        user_cart_messages[user_id] = sent.message_id
-        return
-
+        await context.bot.send_message(chat_id=chat_id, text="View the printable Study Planner on Payhip. When available, you can download it free or pay more to support ATPL EDGE.", reply_markup=support_markup())
     elif data == "view_orders":
-        user_orders = [o for o in completed_orders.values() if o.get('user_id') == user_id]
-        
-        if not user_orders:
-            text = "📋 *No Previous Orders Found*\n\nYou don't have any previous orders yet."
-            markup = InlineKeyboardMarkup([
-                [InlineKeyboardButton("⬅️ Return to Main Menu", callback_data="back_to_categories")]
-            ])
-            sent = await context.bot.send_message(chat_id=chat_id, text=text, reply_markup=markup, parse_mode="Markdown")
-            user_cart_messages[user_id] = sent.message_id
-        else:
-            history_text = f"📋 *YOUR ORDER HISTORY* ({len(user_orders)} orders):\n\n"
-            for i, order in enumerate(user_orders[-10:], 1):
-                history_text += f"""
-━━━━━━━━━━━━━━━━━━━━━
-📦 *Order {i}:*
-🆔 ID: `{order.get('order_id', 'N/A')}`
-📅 Date: {order.get('date', 'N/A')} {order.get('time', '')}
-💰 Amount: ${order.get('total_usd', 0):.2f}
-📚 Items: {len(order.get('items', []))} items
-━━━━━━━━━━━━━━━━━━━━━
-"""
-            markup = InlineKeyboardMarkup([
-                [InlineKeyboardButton("⬅️ Return to Main Menu", callback_data="back_to_categories")]
-            ])
-            sent = await context.bot.send_message(chat_id=chat_id, text=history_text, reply_markup=markup, parse_mode="Markdown")
-            user_cart_messages[user_id] = sent.message_id
-        return
-
-    elif data.startswith("remove_cart_"):
-        try:
-            item_index = int(data.replace("remove_cart_", ""))
-            if user_id in user_carts and 0 <= item_index < len(user_carts[user_id]):
-                removed_item = user_carts[user_id].pop(item_index)
-                update_cart_timestamp(user_id)
-                await query.answer(f"🗑️ Removed: {removed_item['title']}", show_alert=False)
-        except Exception as e:
-            logger.error(f"Error removing item: {e}")
-
-        await show_or_update_active_cart(chat_id, user_id, context, query.message)
-        return
-
+        previous = [o for o in order_history.values() if o.get("user_id") == update.effective_user.id]
+        await context.bot.send_message(chat_id=chat_id, text=history_label(previous), reply_markup=get_shop_categories_keyboard())
     elif data.startswith("cat_"):
-        buttons = []
-        category_name = ""
-
-        for book_id, book in BOOKS_DATABASE.items():
-            if book.get("category_id") == data:
-                category_name = book["category_name"]
-                price_usd = book["price_usd"]
-                if book.get("payhip_price_eur"):
-                    buttons.append([InlineKeyboardButton(f"📖 {book['title']} (Payhip, coming soon)", callback_data=f"show_book_{book_id}")])
-                elif price_usd == 0.0:
-                    buttons.append([InlineKeyboardButton(f"📖 {book['title']} (FREE)", callback_data=f"show_book_{book_id}")])
-                else:
-                    price = book_price_text(checkout_usd_value(book), data in OXFORD_EUR_CATEGORIES)
-                    buttons.append([InlineKeyboardButton(f"📖 {book['title']} ({price})", callback_data=f"show_book_{book_id}")])
-
-        if buttons:
-            buttons.append([InlineKeyboardButton("⬅️ Return to Categories", callback_data="back_to_categories")])
-            reply_markup = InlineKeyboardMarkup(buttons)
-
-            header_note = f"{category_name}\n\n📚 Select any publication to view details:"
-            if data == "cat_free_books":
-                header_note += "\n\n🎁 *All books in this section are 100% FREE!*"
-            elif data == "cat_cae_2020":
-                single = book_price_text(BOOKS_DATABASE["book_cae_1"]["price_usd"], True)
-                bundle = book_price_text(checkout_usd_value(BOOKS_DATABASE["book_cae_bundle"]), True)
-                header_note += f"\n\n💡 *15 individual manuals: {single} each. Same 15-title bundle: {bundle} (15% off).*"
-            elif data == "cat_cae_2014":
-                single = book_price_text(BOOKS_DATABASE["book_cae2014_1"]["price_usd"], True)
-                bundle = book_price_text(checkout_usd_value(BOOKS_DATABASE["book_cae2014_bundle"]), True)
-                header_note += f"\n\n💡 *14 individual manuals: {single} each. Same 14-title bundle: {bundle} (15% off).*"
-            elif data == "cat_faa_books":
-                header_note += "\n\n💡 *All FAA manuals are $14.99 each!*"
-            elif data == "cat_aviation_books":
-                header_note += "\n\n💡 *Essential aviation reference books!*"
-
-            sent = await context.bot.send_message(chat_id=chat_id, text=header_note, reply_markup=reply_markup, parse_mode="Markdown")
-            user_cart_messages[user_id] = sent.message_id
-        return
-
-    elif data.startswith("show_book_"):
-        book_id = data.replace("show_book_", "")
-        book = BOOKS_DATABASE.get(book_id)
-
-        if book:
-            price_usd = book["price_usd"]
-            in_oxford = book.get("category_id") in OXFORD_EUR_CATEGORIES
-            price_ref = checkout_usd_value(book)
-            stars_val = int(price_ref * STARS_PER_USD)
-
-            payhip_price = book.get("payhip_price_eur")
-            if payhip_price:
-                price_display = f"€{payhip_price} on Payhip when the store opens"
-            elif price_usd == 0.0:
-                price_display = "🎁 FREE"
-            else:
-                label = book_price_text(price_ref, in_oxford)
-                price_display = f"💵 {label} | ⭐ {stars_val} Stars"
-
-            caption_text = (
-                f"{book['category_name']}\n\n"
-                f"📖 *Title:*\n{book['title']}\n\n"
-                f"📝 *Overview:*\n{book['details']}\n\n"
-                f"💰 *Price:* {price_display}"
-            )
-            paid_paused = (PAID_CHECKOUT_PAUSED and price_usd > 0) or book.get("delivery_pending", False)
-            if payhip_price:
-                caption_text += "\n\nThis title is not available for download or purchase in Telegram."
-            elif paid_paused:
-                caption_text += "\n\nPaid checkout is temporarily paused."
-            action = (
-                InlineKeyboardButton("Payhip store coming soon", callback_data="payhip_coming_soon")
-                if payhip_price
-                else InlineKeyboardButton("Paid checkout paused", callback_data="checkout_paused")
-                if paid_paused
-                else InlineKeyboardButton("🛒 Add to Shopping Cart", callback_data=f"buy_{book_id}")
-            )
-            keyboard = InlineKeyboardMarkup([
-                [action],
-                [InlineKeyboardButton("⬅️ Back to Catalog", callback_data=book["category_id"])],
-                [InlineKeyboardButton("🏠 Main Menu", callback_data="back_to_categories")],
-            ])
-            
-            if not book.get("cover_url"):
-                sent = await context.bot.send_message(chat_id=chat_id, text=caption_text, parse_mode="Markdown", reply_markup=keyboard)
-                user_cart_messages[user_id] = sent.message_id
-                return
-            try:
-                sent_photo = await context.bot.send_photo(
-                    chat_id=chat_id,
-                    photo=await catalog_photo_argument(book["cover_url"]),
-                    caption=caption_text,
-                    parse_mode="Markdown",
-                    reply_markup=keyboard,
-                )
-                user_cart_messages[user_id] = sent_photo.message_id
-            except Exception as e:
-                logger.error(f"Error sending photo: {e}")
-                sent = await context.bot.send_message(
-                    chat_id=chat_id,
-                    text=caption_text,
-                    parse_mode="Markdown",
-                    reply_markup=keyboard
-                )
-                user_cart_messages[user_id] = sent.message_id
-
-    elif data == "payhip_coming_soon":
-        await query.answer("This title will be available when the Payhip store opens.", show_alert=True)
-        return
-
-    elif data == "checkout_paused":
-        await send_paid_checkout_pause(query, context)
-        return
-
-    elif data.startswith("buy_"):
-        book_id = data.replace("buy_", "")
-        book = BOOKS_DATABASE.get(book_id)
+        records = [(key, book) for key, book in BOOKS_DATABASE.items() if book.get("category_id") == data]
+        if not records:
+            return
+        rows = [[InlineKeyboardButton(f"{book['title']} ({PAYHIP_LINKS[key][1] if key in PAYHIP_LINKS else 'Not listed yet'})", callback_data=f"show_book_{key}")] for key, book in records]
+        rows.append([InlineKeyboardButton("Main menu", callback_data="back_to_categories")])
+        await context.bot.send_message(chat_id=chat_id, text=f"{records[0][1]['category_name']}\n\nChoose a title. {CATALOG_NOTE}", reply_markup=InlineKeyboardMarkup(rows))
+    elif data.startswith(("show_book_", "buy_")):
+        is_legacy = data.startswith("buy_")
+        key = data.removeprefix("buy_" if is_legacy else "show_book_")
+        book = BOOKS_DATABASE.get(key)
         if not book:
-            await query.message.reply_text("This catalog item is no longer available.")
+            await context.bot.send_message(chat_id=chat_id, text="This catalog item is no longer available.")
             return
-        if book.get("payhip_price_eur"):
-            await query.answer("This title has moved out of Free Books and is not available for download in Telegram.", show_alert=True)
+        if is_legacy:
+            await context.bot.send_message(chat_id=chat_id, text=f"{book['title']}\n\n{CATALOG_NOTE if key in PAYHIP_LINKS else 'No Payhip listing is available for this title yet.'}", reply_markup=listing_markup(key))
             return
-        if book.get("delivery_pending") or (PAID_CHECKOUT_PAUSED and book.get("price_usd", 0.0) > 0):
-            await send_paid_checkout_pause(query, context)
-            return
+        price = PAYHIP_LINKS[key][1] if key in PAYHIP_LINKS else "Not listed on Payhip yet"
+        caption = f"{book['category_name']}\n\n{book['title']}\n\n{book['details']}\n\nPayhip price: {price}\n\n{CATALOG_NOTE if key in PAYHIP_LINKS else 'No Payhip listing is available for this title yet.'}"
+        cover = book.get("cover_url")
+        if cover:
+            try:
+                await context.bot.send_photo(chat_id=chat_id, photo=await catalog_photo_argument(cover), caption=caption[:1024], reply_markup=listing_markup(key))
+                return
+            except Exception as e:
+                logger.warning("Catalog cover could not be shown for %s: %s", key, type(e).__name__)
+        await context.bot.send_message(chat_id=chat_id, text=caption, reply_markup=listing_markup(key))
 
-        if user_id not in user_carts:
-            user_carts[user_id] = []
 
-        user_carts[user_id].append(book)
-        update_cart_timestamp(user_id)
-        
-        if book.get("price_usd", 0.0) == 0.0:
-            await query.answer(f"🎁 Added Free Book: {book['title'][:20]}...")
-        else:
-            await query.answer(f"🛒 Added: {book['title'][:20]}...")
 
-        await show_or_update_active_cart(chat_id, user_id, context, query.message)
-
-    elif data == "view_cart":
-        await show_or_update_active_cart(chat_id, user_id, context, query.message)
-
-    elif data == "checkout_telegram_stars":
-        await start_telegram_stars_checkout(query, user_id, context)
-
-def generate_cart_content(user_id):
-    cart_items = user_carts.get(user_id, [])
-
-    if not cart_items:
-        text = "🛒 *Your shopping cart is empty.*\n\n📚 Browse our catalog to add items."
-        keyboard = InlineKeyboardMarkup([[InlineKeyboardButton("⬅️ Return to Catalog", callback_data="back_to_categories")]])
-        return text, keyboard
-
-    text = "🛒 *YOUR SHOPPING CART:*\n\n"
-    display_eur = any(item.get("category_id") in OXFORD_EUR_CATEGORIES for item in cart_items)
-    keyboard_rows = []
-
-    for idx, item in enumerate(cart_items):
-        price_usd = item.get("price_usd", 12.99)
-        if price_usd > 0.0:
-            item_usd = checkout_usd_value(item)
-            stars_val = int(item_usd * STARS_PER_USD)
-            label = book_price_text(item_usd, display_eur)
-            text += f"{idx + 1}. 📖 {item['title']} - (💵 {label} / ⭐ {stars_val} Stars)\n"
-        else:
-            text += f"{idx + 1}. 📖 {item['title']} - (🎁 FREE)\n"
-        
-        keyboard_rows.append([
-            InlineKeyboardButton(f"🗑️ Remove: {item['title'][:25]}...", callback_data=f"remove_cart_{idx}")
-        ])
-
-    total_price_usd, final_price_usd, discount_applied, total_stars = checkout_quote(cart_items)
-
-    subtotal_label = book_price_text(total_price_usd, display_eur)
-    final_label = book_price_text(final_price_usd, display_eur)
-    text += f"\n📊 *Subtotal:* {subtotal_label}"
-    if discount_applied:
-        discount_note = "10% discount on eligible items" if display_eur else "10% discount applied"
-        text += f"\n🔥 *{discount_note}!*"
-        text += f"\n💳 *Final Total:* {final_label} (⭐ {total_stars} Stars)\n\n"
-    else:
-        text += f"\n💳 *Total:* {final_label} (⭐ {total_stars} Stars)\n\n"
-
-    hours, minutes = get_cart_remaining_time(user_id)
-    text += f"⏰ *Cart expires in:* {hours}h {minutes}m\n\n"
-
-    if PAID_CHECKOUT_PAUSED and any(item.get("price_usd", 0.0) > 0 for item in cart_items):
-        text += PAID_CHECKOUT_MESSAGE
-    elif total_stars > 0:
-        text += "💳 *Select payment method:*"
-        keyboard_rows.append([InlineKeyboardButton(f"⭐ Pay {total_stars} Stars", callback_data="checkout_telegram_stars")])
-        keyboard_rows.append([InlineKeyboardButton("💬 Confirm via WhatsApp", url=WHATSAPP_URL)])
-    else:
-        text += "🎁 *Claim your free materials:*"
-        keyboard_rows.append([InlineKeyboardButton("📥 Claim Free Books", callback_data="checkout_telegram_stars")])
-
-    keyboard_rows.append([InlineKeyboardButton("⬅️ Continue Shopping", callback_data="back_to_categories")])
-
-    keyboard = InlineKeyboardMarkup(keyboard_rows)
-    return text, keyboard
-
-async def show_or_update_active_cart(chat_id, user_id, context, message_obj):
-    text, keyboard = generate_cart_content(user_id)
-    
-    try:
-        if hasattr(message_obj, 'photo') and message_obj.photo:
-            await message_obj.delete()
-        else:
-            await message_obj.delete()
-    except:
-        pass
-    
-    sent_msg = await context.bot.send_message(
-        chat_id=chat_id,
-        text=text,
-        parse_mode="Markdown",
-        reply_markup=keyboard
-    )
-    user_cart_messages[user_id] = sent_msg.message_id
 
 # ---------------------------------------------------------
 # Payment Handlers
 # ---------------------------------------------------------
-async def send_paid_checkout_pause(query, context):
-    await context.bot.send_message(
-        chat_id=query.message.chat_id,
-        text=PAID_CHECKOUT_MESSAGE,
-        reply_markup=InlineKeyboardMarkup([
-            [InlineKeyboardButton("Return to Catalog", callback_data="back_to_categories")],
-        ]),
-    )
 
 
-async def start_telegram_stars_checkout(query, user_id, context):
-    cart_items = user_carts.get(user_id, [])
-    if PAID_CHECKOUT_PAUSED and any(item.get("price_usd", 0.0) > 0 for item in cart_items):
-        await send_paid_checkout_pause(query, context)
-        return
-    if not cart_items:
-        await query.message.reply_text("🛒 Your cart is empty!")
-        return
-
-    _, _, _, total_stars = checkout_quote(cart_items)
-
-    if total_stars == 0:
-        try:
-            order_data = {
-                'user_id': user_id,
-                'user_name': query.from_user.username or 'Unknown',
-                'full_name': f"{query.from_user.first_name} {query.from_user.last_name or ''}".strip(),
-                'items': cart_items,
-                'total_usd': 0.0,
-                'total_stars': 0,
-                'charge_id': 'FREE_ITEMS',
-                'date': datetime.now().strftime("%Y-%m-%d"),
-                'time': datetime.now().strftime("%H:%M:%S"),
-                'discount_applied': False,
-                'total_items': len(cart_items),
-                'free_items': len(cart_items),
-                'paid_items': 0,
-            }
-            
-            order_id = await send_admin_notification(context, order_data, is_free_items=True)
-            
-            now = datetime.now()
-            date_str = now.strftime("%Y-%m-%d")
-            time_str = now.strftime("%H:%M:%S")
-            
-            items_list = "\n".join([f"📚 {i+1}. {item['title']}" for i, item in enumerate(cart_items)])
-            
-            receipt_message = f"""
-🎁 *FREE MATERIALS CLAIMED!*
-
-━━━━━━━━━━━━━━━━━━━━━
-📋 *RECEIPT DETAILS:*
-━━━━━━━━━━━━━━━━━━━━━
-
-🆔 Order ID: `{order_id}`
-📅 Date: {date_str}
-⏰ Time: {time_str} UTC
-
-━━━━━━━━━━━━━━━━━━━━━
-📚 *CLAIMED ITEMS:*
-━━━━━━━━━━━━━━━━━━━━━
-{items_list}
-
-━━━━━━━━━━━━━━━━━━━━━
-💰 *PAYMENT:*
-━━━━━━━━━━━━━━━━━━━━━
-💵 Total: $0.00 (FREE)
-⭐ Stars: 0
-
-━━━━━━━━━━━━━━━━━━━━━
-⚠️ *IMPORTANT NOTE:*
-━━━━━━━━━━━━━━━━━━━━━
-📌 Please keep this receipt until all downloads are complete.
-
-📧 Use this receipt as reference when contacting support for any issues.
-━━━━━━━━━━━━━━━━━━━━━
-"""
-            
-            keyboard = InlineKeyboardMarkup([
-                [InlineKeyboardButton("🏠 Main Menu", callback_data="back_to_categories")],
-            ])
-            
-            await query.message.reply_text(
-                receipt_message,
-                parse_mode="Markdown",
-                reply_markup=keyboard
-            )
-            
-            for item in cart_items:
-                delivery_text = (
-                    f"📥 *{item['title']}*\n\n"
-                    f"🔗 *Download:* {item['file_url']}"
-                )
-                await query.message.reply_text(delivery_text, parse_mode="Markdown")
-
-            user_carts[user_id] = []
-            user_cart_messages.pop(user_id, None)
-            user_cart_timestamps.pop(user_id, None)
-            cart_creation_notified.discard(user_id)
-        except Exception as e:
-            logger.error(f"Error delivering free items: {e}")
-        return
-
-    title = "ATPL Edge Store Order"
-    description = f"Purchase of {len(cart_items)} aviation manual(s)."
-    payload = f"atpl_edge_stars_order_{user_id}_{int(time.time())}"
-    currency = "XTR"
-
-    prices = [LabeledPrice("ATPL Edge Store Order", total_stars)]
-    chat_id = query.message.chat_id
-
-    try:
-        await context.bot.send_invoice(
-            chat_id=chat_id,
-            title=title,
-            description=description,
-            payload=payload,
-            provider_token="",
-            currency=currency,
-            prices=prices,
-            start_parameter="stars-payment",
-        )
-    except Exception as e:
-        logger.error(f"Error sending invoice: {e}")
-        await query.message.reply_text("❌ An error occurred. Please try again.", parse_mode="Markdown")
 
 async def pre_checkout_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    query = update.pre_checkout_query
-    if PAID_CHECKOUT_PAUSED and query.invoice_payload.startswith("atpl_edge_stars_order_"):
-        await query.answer(ok=False, error_message=PAID_CHECKOUT_MESSAGE)
-        return
-    await query.answer(ok=True)
+    # Reject invoices started before the migration; do not create or accept a new payment.
+    await update.pre_checkout_query.answer(ok=False, error_message="Checkout is no longer available in this bot. Open the book's Payhip page from /shop.")
+
 
 async def successful_payment_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user_id = update.effective_user.id
-    payment_info = update.message.successful_payment
-    
-    if payment_info.currency == "XTR":
-        payload = payment_info.invoice_payload
+    # An already-settled payment can be delivered after deployment. Keep a support record, never fulfil a new order here.
+    message = update.message
+    payment = message.successful_payment if message else None
+    if not payment:
+        return
+    charge = payment.telegram_payment_charge_id
+    if not any(record.get("charge_id") == charge for record in order_history.values()):
+        order_key = f"LEGACY-{message.message_id}-{update.effective_user.id}"
+        record = {"order_id": order_key, "user_id": update.effective_user.id, "charge_id": charge, "date": datetime.now().strftime("%Y-%m-%d"), "items": [], "status": "legacy_payment_needs_support"}
+        order_history[order_key] = record
+        save_order_backup(record)
+    await message.reply_text("This is a payment notification from before checkout moved to Payhip. Use /paysupport for help with your receipt.")
 
-        if "donation" in payload:
-            donation_notification = f"""
-💰 *NEW DONATION!*
-
-━━━━━━━━━━━━━━━━━━━━━
-📋 *DONATION DETAILS:*
-━━━━━━━━━━━━━━━━━━━━━
-
-👤 User ID: `{user_id}`
-📝 Username: @{update.effective_user.username or 'Unknown'}
-👨‍✈️ Full Name: {update.effective_user.first_name} {update.effective_user.last_name or ''}
-⭐ Stars: {payment_info.total_amount}
-💵 USD Equivalent: ${payment_info.total_amount / STARS_PER_USD:.2f}
-💳 Payment ID: `{payment_info.provider_payment_charge_id}`
-📅 Date: {datetime.now().strftime("%Y-%m-%d %H:%M:%S")} UTC
-
-━━━━━━━━━━━━━━━━━━━━━
-"""
-            
-            # 1. إرسال الإشعار الكامل إلى القناة الخاصة
-            channel_sent = False
-            try:
-                await context.bot.send_message(
-                    chat_id=NOTIFICATION_CHANNEL_ID,
-                    text=donation_notification,
-                    parse_mode="Markdown"
-                )
-                logger.info(f"✅ Donation notification sent to private channel")
-                channel_sent = True
-            except Exception as e:
-                logger.error(f"❌ Failed to send donation to channel: {e}")
-            
-            # 2. إرسال إشعار مختصر للأدمن الشخصي
-            try:
-                if channel_sent:
-                    short_notification = (
-                        f"💰 *New Donation Received!*\n\n"
-                        f"⭐ Stars: {payment_info.total_amount}\n"
-                        f"👤 User: @{update.effective_user.username or 'Unknown'}\n"
-                        f"📅 Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
-                        f"📋 *Full details in private channel.*"
-                    )
-                    await context.bot.send_message(
-                        chat_id=ADMIN_USER_ID,
-                        text=short_notification,
-                        parse_mode="Markdown"
-                    )
-                else:
-                    await context.bot.send_message(
-                        chat_id=ADMIN_USER_ID,
-                        text=donation_notification,
-                        parse_mode="Markdown"
-                    )
-                logger.info(f"✅ Admin DM donation notification sent")
-            except Exception as e:
-                logger.error(f"❌ Failed to send admin DM donation notification: {e}")
-            
-            await update.message.reply_text(
-                "⭐ *THANK YOU FOR YOUR SUPPORT!*\n\n"
-                "💙 Your contribution helps us expand our library.",
-                parse_mode="Markdown",
-                reply_markup=InlineKeyboardMarkup([
-                    [InlineKeyboardButton("🏠 Main Menu", callback_data="back_to_categories")]
-                ])
-            )
-            return
-
-        cart_items = user_carts.get(user_id, [])
-        if not cart_items:
-            await update.message.reply_text("❌ No items in cart")
-            return
-        
-        _, quoted_total, discount_applied, _ = checkout_quote(cart_items)
-        total_price_usd = float(quoted_total)
-
-        purchase_time = datetime.now()
-        
-        order_data = {
-            'user_id': user_id,
-            'user_name': update.effective_user.username or 'Unknown',
-            'full_name': f"{update.effective_user.first_name} {update.effective_user.last_name or ''}".strip(),
-            'items': cart_items,
-            'total_usd': total_price_usd,
-            'total_stars': payment_info.total_amount,
-            'charge_id': payment_info.provider_payment_charge_id,
-            'date': purchase_time.strftime("%Y-%m-%d"),
-            'time': purchase_time.strftime("%H:%M:%S"),
-            'discount_applied': discount_applied,
-            'total_items': len(cart_items),
-            'free_items': sum(1 for item in cart_items if item.get('price_usd', 0) == 0),
-            'paid_items': sum(1 for item in cart_items if item.get('price_usd', 0) > 0),
-        }
-        
-        order_id = await send_admin_notification(context, order_data)
-        
-        now = datetime.now()
-        date_str = now.strftime("%Y-%m-%d")
-        time_str = now.strftime("%H:%M:%S")
-        
-        items_list = "\n".join([f"📚 {i+1}. {item['title']}" for i, item in enumerate(cart_items)])
-        
-        receipt_message = f"""
-✅ *PAYMENT CONFIRMED!*
-
-━━━━━━━━━━━━━━━━━━━━━
-📋 *RECEIPT DETAILS:*
-━━━━━━━━━━━━━━━━━━━━━
-
-🆔 Order ID: `{order_id}`
-📅 Date: {date_str}
-⏰ Time: {time_str} UTC
-
-━━━━━━━━━━━━━━━━━━━━━
-📚 *PURCHASED ITEMS:*
-━━━━━━━━━━━━━━━━━━━━━
-{items_list}
-
-━━━━━━━━━━━━━━━━━━━━━
-💰 *PAYMENT:*
-━━━━━━━━━━━━━━━━━━━━━
-💵 Total (USD): ${total_price_usd:.2f}
-⭐ Stars Paid: {payment_info.total_amount} Stars
-"""
-
-        if discount_applied:
-            receipt_message += "\n🔥 *10% Discount Applied*\n"
-        
-        receipt_message += """
-━━━━━━━━━━━━━━━━━━━━━
-⚠️ *IMPORTANT NOTE:*
-━━━━━━━━━━━━━━━━━━━━━
-📌 Please keep this receipt until all downloads are complete.
-
-📧 Use this receipt as reference when contacting support for any issues.
-
-💬 Contact: Atpledgestore@Gmail.com
-━━━━━━━━━━━━━━━━━━━━━
-"""
-        
-        keyboard = InlineKeyboardMarkup([
-            [InlineKeyboardButton("🏠 Main Menu", callback_data="back_to_categories")],
-            [InlineKeyboardButton("🛒 Continue Shopping", callback_data="back_to_categories")],
-        ])
-        
-        await update.message.reply_text(
-            receipt_message,
-            parse_mode="Markdown",
-            reply_markup=keyboard
-        )
-        
-        for item in cart_items:
-            delivery_text = (
-                f"📥 *{item['title']}*\n\n"
-                f"🔗 *Download:* {item['file_url']}"
-            )
-            await update.message.reply_text(delivery_text, parse_mode="Markdown")
-        
-        user_carts[user_id] = []
-        user_cart_messages.pop(user_id, None)
-        user_cart_timestamps.pop(user_id, None)
-        cart_creation_notified.discard(user_id)
 
 # ---------------------------------------------------------
 # File ID Extractor
@@ -2239,7 +1391,7 @@ if __name__ == "__main__":
     application.add_handler(CommandHandler("donate", donate_command))
     application.add_handler(CommandHandler("help", help_command))
     
-    application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_message))
+    application.add_handler(CommandHandler("paysupport", help_command))
     
     application.add_handler(CallbackQueryHandler(shop_callback))
     application.add_handler(PreCheckoutQueryHandler(pre_checkout_handler))
