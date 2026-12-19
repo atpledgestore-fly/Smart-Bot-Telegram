@@ -5,6 +5,10 @@ import asyncio
 import json
 import uuid
 import gc
+import re
+from functools import lru_cache
+from urllib.error import URLError
+from urllib.request import Request, build_opener, HTTPRedirectHandler
 from datetime import datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from threading import Thread
@@ -35,6 +39,7 @@ from telegram import (
     BotCommand,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
+    InputFile,
     Update,
     LabeledPrice,
 )
@@ -99,6 +104,35 @@ def checkout_usd_value(book):
         return usd
     eur = Decimal(book["catalog_price_eur"]) if "catalog_price_eur" in book else euro_reference_price(usd)
     return eur * OXFORD_FX_USD_PER_EUR
+
+
+class DoNotFollowCoverRedirects(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+@lru_cache(maxsize=24)
+def payhip_cover_bytes(url):
+    # Only published image assets already matched to this catalog, not user-supplied URLs.
+    if not re.fullmatch(r"https://pe56d\.s3\.amazonaws\.com/[0-9A-Za-z_-]+\.jpg", url):
+        raise ValueError("Unrecognized catalog cover location")
+    maximum = 2_000_000
+    request = Request(url, headers={"User-Agent": "ATPL-EDGE-catalog-image"})
+    opener = build_opener(DoNotFollowCoverRedirects())
+    with opener.open(request, timeout=7) as response:
+        image = response.read(maximum + 1)
+    if len(image) > maximum or not image.startswith(b"\xff\xd8\xff") or not image.endswith(b"\xff\xd9"):
+        raise ValueError("Catalog cover was not a complete JPEG")
+    return image
+
+
+async def catalog_photo_argument(cover):
+    if cover.startswith("https://pe56d.s3.amazonaws.com/"):
+        # Payhip delivers the original with a generic MIME type. Upload it as a JPEG photo explicitly.
+        data = await asyncio.to_thread(payhip_cover_bytes, cover)
+        return InputFile(data, filename="cover.jpg")
+    # Older catalog rows still use Telegram file IDs.
+    return cover
 
 
 def checkout_quote(cart_items):
@@ -436,7 +470,7 @@ BOOKS_DATABASE = {
         "details": "The same 15 titles as the individual Oxford 2020 collection, including Performance, at 15% off the individual total.",
         "price_usd": 169.99,
         "catalog_price_eur": "154.79",
-        "cover_url": "AgACAgQAAxkBAAPiapDOAqlpDHxv14CAXfu4XfbtnboAAmkRaxtZgIBQwVg_XJwGiYgBAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka669o2vvr8v0avbuer11bhl1a.jpg",
         "file_url": "https://drive.google.com/drive/folders/1pJPDz-2wzmQwb1RGT7WHBC-C-IbPwX7G?usp=sharing",
     },
     "book_cae_1": {
@@ -445,7 +479,7 @@ BOOKS_DATABASE = {
         "title": "Air Law (Book 1)",
         "details": "A foundational textbook for the EASA ATPL theoretical knowledge exams.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAO8apDDenQ14WTfzUXj0VNk_ScQm-UAAlMRaxtZgIBQE47JFX9794UBAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5ng3n1tji5v1u69t2hcgg1a.jpg",
         "file_url": "https://drive.google.com/file/d/1BgU09ppp50tnp9qYiAc8om4W91Ly4lkW/view?usp=sharing",
     },
     "book_cae_2": {
@@ -454,7 +488,7 @@ BOOKS_DATABASE = {
         "title": "Airframes and Systems (Book 2)",
         "details": "A core textbook for the EASA ATPL theoretical knowledge syllabus.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAO-apDD2KtYO_IxHwiJecEJXMd3HRsAAlQRaxtZgIBQgLt08rT2YW8BAAMCAAN5AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nghk8eau1e9tqukfbs1o201a.jpg",
         "file_url": "https://drive.google.com/file/d/1aYCYMVJz8FWDF0VR7lZd5kNXrV1h2ut6/view?usp=sharing",
     },
     "book_cae_3": {
@@ -463,7 +497,7 @@ BOOKS_DATABASE = {
         "title": "Electrics and Electronics (Book 3)",
         "details": "A core textbook for the EASA ATPL theoretical syllabus covering aircraft electrical systems.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAPBapDD_0Peo-daMvUVI6aCmbdgKbQAAlURaxtZgIBQK8laNNUx_EkBAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5ngvu31kvksv5sopai59t21a.jpg",
         "file_url": "https://drive.google.com/file/d/1Hk70YozTtOFeXcw1ImmI1pjuGXRqyLEu/view?usp=sharing",
     },
     "book_cae_4": {
@@ -472,7 +506,7 @@ BOOKS_DATABASE = {
         "title": "Powerplant (Book 4)",
         "details": "A core textbook covering principles and systems of piston and gas turbine engines.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAPDapDFhjkTn78zsMjuSJWXNcfBYMEAAlkRaxtZgIBQs4G67U5wwmUBAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nhep713bb103sj9f1kkmdr11a.jpg",
         "file_url": "https://drive.google.com/file/d/1VudloRQD6DnLTriuKoXgL4TnYYYClYQv/view?usp=sharing",
     },
     "book_cae_5": {
@@ -481,7 +515,7 @@ BOOKS_DATABASE = {
         "title": "Instrumentation (Book 5)",
         "details": "A core textbook covering the complete range of aircraft instrumentation.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAPFapDF1JUxpzYQ9Py0kiBVcAqyE_QAAloRaxtZgIBQljFFaG-EdoUBAAMCAAN5AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nhthg1do41a65ap41odq1nol1a.jpg",
         "file_url": "https://drive.google.com/file/d/14E4JvEGDqdSqYRKzjuWdy1gDi79OVPE3/view?usp=sharing",
     },
     "book_cae_6": {
@@ -490,7 +524,7 @@ BOOKS_DATABASE = {
         "title": "Mass and Balance (Book 6)",
         "details": "A core textbook covering aircraft weight and balance management.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAPHapDGKGpJDodtIgE-OShODYSGzhoAAlsRaxtZgIBQREzzMQ-UBYQBAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nib431b4a1ck82dd1qot54l1a.jpg",
         "file_url": "https://drive.google.com/file/d/1B9-kAttiNbDq0xQ4o3KCTT_SQDGKby3Y/view?usp=sharing",
     },
     "book_cae_7": {
@@ -500,6 +534,7 @@ BOOKS_DATABASE = {
         "details": "CAE Oxford ATPL 2020 reference on aircraft performance.",
         "price_usd": 12.99,
         # Add the original cover and configure authorized delivery before enabling checkout for this title.
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka66ulkfj67q6n9ro1p3m1drn1a.jpg",
         "delivery_pending": True,
     },
     "book_cae_8": {
@@ -508,7 +543,7 @@ BOOKS_DATABASE = {
         "title": "Flight Planning and Monitoring (Book 8)",
         "details": "A core textbook covering essential knowledge and calculations for flight planning.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAPJapDGobt45Lgj8ObPRndQbQUs_oUAAlwRaxtZgIBQKb7_jDaxC6MBAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5niop3186l9va1b9b154oi9g1a.jpg",
         "file_url": "https://drive.google.com/file/d/122zaA2aE8cOYBEo58srwch80fHjpYXSm/view?usp=sharing",
     },
     "book_cae_9": {
@@ -517,7 +552,7 @@ BOOKS_DATABASE = {
         "title": "Human Performance and Limitations (Book 9)",
         "details": "A core textbook covering physiological and psychological factors affecting pilot performance.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAPLapDG5-nxMGvlAW93L6HayYwO-C0AAl0RaxtZgIBQGgdx-d_BJYgBAAMCAAN5AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5njoum15j61vss1bkk1hmbdrt1a.jpg",
         "file_url": "https://drive.google.com/file/d/1FElgozWqKWOfcpiCA0hZdP5gMgs5BKhy/view?usp=sharing",
     },
     "book_cae_10": {
@@ -526,7 +561,7 @@ BOOKS_DATABASE = {
         "title": "Meteorology (Book 10)",
         "details": "A core textbook covering essential meteorological knowledge for pilots.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAPNapDHpCuzd8rmOb69XyhHbx7HnLYAAl4RaxtZgIBQk9ksAAGviJSPAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nk88613nl128v4v3o6kqnp1a.jpg",
         "file_url": "https://drive.google.com/file/d/14HXeXJ8nxFg66Vc5iJiYgwscWg5oM8T5/view?usp=sharing",
     },
     "book_cae_11": {
@@ -535,7 +570,7 @@ BOOKS_DATABASE = {
         "title": "General Navigation (Book 11)",
         "details": "A core textbook covering navigation, map projections, dead reckoning, and wind triangles.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAPPapDIMeW2Waz2ok5pmfmj5OHAt4IAAl8RaxtZgIBQJDlr6n5XKyABAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nkmuiv03dnabtrpsb1u2b1a.jpg",
         "file_url": "https://drive.google.com/file/d/1655IZ4RSpZXzCvvZS5xFtjGVwAhHL_jC/view?usp=sharing",
     },
     "book_cae_12": {
@@ -544,7 +579,7 @@ BOOKS_DATABASE = {
         "title": "Radio Navigation (Book 12)",
         "details": "A core textbook covering radio-navigation theory and systems.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAPRapDIhn1O0qk6_7kCRzTJByoV2McAAmARaxtZgIBQrokDoHVH-RQBAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nl5kfns4i0910hi1vgkd5n1a.jpg",
         "file_url": "https://drive.google.com/file/d/1p7HsEalhLnXL70wWjqIMzBUsXdUjAHz0/view?usp=sharing",
     },
     "book_cae_13": {
@@ -553,7 +588,7 @@ BOOKS_DATABASE = {
         "title": "Operational Procedures (Book 13)",
         "details": "A core textbook covering regulations for commercial flight operations.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAPTapDJCAuX1hnVggwkJ1VRuLZQxp0AAmERaxtZgIBQhDoxLBbM5JMBAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nlk5qntm1vnra2h1on9ie1a.jpg",
         "file_url": "https://drive.google.com/file/d/1WOXLk6UUhq9WB08pYHLJBnTCTUj501sd/view?usp=sharing",
     },
     "book_cae_14": {
@@ -562,7 +597,7 @@ BOOKS_DATABASE = {
         "title": "Principles of Flight (Book 14)",
         "details": "A core textbook covering aerodynamic principles and flight controls.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAPVapDJxv_7lnmlJOy15PbmL95-Iz4AAmIRaxtZgIBQUqz75_LUyHYBAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nm4vg180l1oq21035qhl1aro1a.jpg",
         "file_url": "https://drive.google.com/file/d/1toikJxKABy37-7Po3MSk-5W6Oc7aMKLv/view?usp=sharing",
     },
     "book_cae_15": {
@@ -571,7 +606,7 @@ BOOKS_DATABASE = {
         "title": "Communications (Book 15)",
         "details": "A core textbook covering radiotelephony procedures and standard phraseology.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAPXapDKTjIRwT1aQtIQH-uV3aVwOTQAAmMRaxtZgIBQT9jHXmtAFoQBAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nmj7r1c52lvn1b101j422bh1a.jpg",
         "file_url": "https://drive.google.com/file/d/11nY9tR1vKa_kuSmuq-LDntZKNPJaTehY/view?usp=sharing",
     },
 
@@ -584,6 +619,7 @@ BOOKS_DATABASE = {
         "price_usd": 71.331456,  # Legacy equivalent for the existing price classification, not a separate list price.
         "catalog_price_eur": "66.64",
         # The website cover is ready; add authorized Telegram delivery and artwork before enabling this listing.
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka66pgoujgru6b2fvpcq1ig51a.jpg",
         "delivery_pending": True,
     },
     "book_cae2014_1": {
@@ -592,7 +628,7 @@ BOOKS_DATABASE = {
         "title": "Air Law",
         "details": "A foundational textbook for the EASA ATPL theoretical knowledge exams[cite: 2].",
         "price_usd": 5.99,
-        "cover_url": "AgACAgQAAxkBAAIB6mqR1TeIxXhfa7C-XKSvd6ME357BAAKYD2sb8e6QUEC7uzjz6gNVAQADAgADeQADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nnhl218a41lko16cbb1k1md81a.jpg",
         "file_url": "https://drive.google.com/file/d/1807g61SK-DwApBQXFo1GeLf1eWmzAxs7/view?usp=sharing",
     },
     "book_cae2014_2": {
@@ -601,7 +637,7 @@ BOOKS_DATABASE = {
         "title": "Airframes and Systems",
         "details": "A core EASA ATPL textbook comprehensively covering aircraft general knowledge[cite: 2].",
         "price_usd": 5.99,
-        "cover_url": "AgACAgQAAxkBAAIB8GqR10rpA52dC2zxBc1YvVzvJKPFAAKZD2sb8e6QUOIpRmcqD4_PAQADAgADeQADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5no008jpc1n271qthg401jm61a.jpg",
         "file_url": "https://drive.google.com/file/d/1ecUKXt6nJ1Zp_ugQS79xA4SS5_6vzacT/view?usp=sharing",
     },
     "book_cae2014_3": {
@@ -610,7 +646,7 @@ BOOKS_DATABASE = {
         "title": "Electrics and Electronics",
         "details": "A core EASA ATPL textbook covering aircraft electrical and electronic systems[cite: 2].",
         "price_usd": 5.99,
-        "cover_url": "AgACAgQAAxkBAAIB8mqR13872CkpUj0mcxouF_Tmg6GjAAKbD2sb8e6QUGx6P0yNgV7iAQADAgADeQADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5noe7812a9oqu7s71euhtsa1a.jpg",
         "file_url": "https://drive.google.com/file/d/1SBWAITgfIceEwDKm5OJ_aQ2tJMxBHEDA/view?usp=sharing",
     },
     "book_cae2014_4": {
@@ -619,7 +655,7 @@ BOOKS_DATABASE = {
         "title": "Powerplant",
         "details": "A core EASA ATPL textbook covering the principles and systems of aircraft engines[cite: 2].",
         "price_usd": 5.99,
-        "cover_url": "AgACAgQAAxkBAAIB9GqR18xR7E3n3Ci3pCuSI9tO7yyPAAKcD2sb8e6QUGntJb2kTHVoAQADAgADeQADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nosf4180u1kkpgl61t42126p1a.jpg",
         "file_url": "https://drive.google.com/file/d/10KcazEBvNcekZEqqxpmD1wzQtG-CZWDL/view?usp=sharing",
     },
     "book_cae2014_5": {
@@ -628,7 +664,7 @@ BOOKS_DATABASE = {
         "title": "Instrumentation",
         "details": "A core EASA ATPL textbook covering the full spectrum of aircraft instrumentation[cite: 2].",
         "price_usd": 5.99,
-        "cover_url": "AgACAgQAAxkBAAIB9mqR2Aj8SIceTRhgdYfNyLQXTQGdAAKdD2sb8e6QUJxZon0Tc33tAQADAgADeQADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5npb4m1ci4s9s1arqp418uq1a.jpg",
         "file_url": "https://drive.google.com/file/d/1d-ZtqbQaum8tpmUhIzQSUm-OVlXW1Gec/view?usp=sharing",
     },
     "book_cae2014_6": {
@@ -637,7 +673,7 @@ BOOKS_DATABASE = {
         "title": "Mass and Balance · Performance",
         "details": "A core EASA ATPL textbook covering mass, balance, and performance calculations[cite: 2].",
         "price_usd": 5.99,
-        "cover_url": "AgACAgQAAxkBAAIB-GqR2EI_vAPimVmxOeSVgmchwC1HAAKeD2sb8e6QUCS7AuadGJarAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nsauh1828mcu1jec1gnnuqv1a.jpg",
         "file_url": "https://drive.google.com/file/d/1z-FW_ercC0d2MVl0aY2aKwYuK59mbUbF/view?usp=sharing",
     },
     "book_cae2014_8": {
@@ -646,7 +682,7 @@ BOOKS_DATABASE = {
         "title": "Flight Planning and Monitoring",
         "details": "A core EASA ATPL textbook covering essential knowledge for flight planning[cite: 2].",
         "price_usd": 5.99,
-        "cover_url": "AgACAgQAAxkBAAIB-mqR2MUipn9sB3qmSPdavF3t4HwFAAKfD2sb8e6QUEMbiEYEH6mVAQADAgADbQADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nsq1r1l4312u810u3teq1o1c1a.jpg",
         "file_url": "https://drive.google.com/file/d/1dn9zytYld-e3Omp7KLTLjH8xdznoSrsx/view?usp=sharing",
     },
     "book_cae2014_9": {
@@ -655,7 +691,7 @@ BOOKS_DATABASE = {
         "title": "Human Performance and Limitations",
         "details": "A core EASA ATPL textbook covering physiological and psychological factors[cite: 2].",
         "price_usd": 5.99,
-        "cover_url": "AgACAgQAAxkBAAIB_GqR2Nz__578MQABrKru1q07x615LQACoA9rG_HukFB9IfQUhdi0RgEAAwIAA3kAAz0E",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5npprvhbratkg77moerfv1a.jpg",
         "file_url": "https://drive.google.com/file/d/1mydmsJDbSVFcBQ893PEflhxkUX9O2kRD/view?usp=sharing",
     },
     "book_cae2014_10": {
@@ -664,7 +700,7 @@ BOOKS_DATABASE = {
         "title": "Meteorology",
         "details": "A core EASA ATPL textbook covering essential meteorological knowledge[cite: 2].",
         "price_usd": 5.99,
-        "cover_url": "AgACAgQAAxkBAAIB_mqR2RM6_OfRyqdTR7og8QJh18VCAAKhD2sb8e6QUApCA3w37DZBAQADAgADeQADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nq8fv1ohlc0bhl454ldcu1a.jpg",
         "file_url": "https://drive.google.com/file/d/1unQxLi6i9J_8fYy96qudbpk-i86kBy01/view?usp=sharing",
     },
     "book_cae2014_11": {
@@ -673,7 +709,7 @@ BOOKS_DATABASE = {
         "title": "General Navigation",
         "details": "A core EASA ATPL textbook covering foundational principles of air navigation[cite: 2].",
         "price_usd": 5.99,
-        "cover_url": "AgACAgQAAxkBAAICAAFqkdk_wj36-7ZjHJ7E5pwaVdee7QACog9rG_HukFAPt0BxxcFyaAEAAwIAA3kAAz0E",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nt8n02ui1amt10cc1hqci971a.jpg",
         "file_url": "https://drive.google.com/file/d/1xa0Ggx9ug3NDXpYspCTOx5F1qB2WsLFg/view?usp=sharing",
     },
     "book_cae2014_12": {
@@ -682,7 +718,7 @@ BOOKS_DATABASE = {
         "title": "Radio Navigation",
         "details": "A core EASA ATPL textbook covering theory and application of radio navigation[cite: 2].",
         "price_usd": 5.99,
-        "cover_url": "AgACAgQAAxkBAAICAmqR2Xm8y1PAhh3HkaPN-cJMBjyrAAKjD2sb8e6QUPqLu27u5BsuAQADAgADeQADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5ntno7t64bab12tbnj91a6b1a.jpg",
         "file_url": "https://drive.google.com/file/d/1bk_bC8eJMRrWYA60lraY6ZoDMwAKQ0sY/view?usp=sharing",
     },
     "book_cae2014_13": {
@@ -691,7 +727,7 @@ BOOKS_DATABASE = {
         "title": "Operational Procedures",
         "details": "A core EASA ATPL textbook covering regulatory and procedural requirements[cite: 2].",
         "price_usd": 5.99,
-        "cover_url": "AgACAgQAAxkBAAICBGqR2adUx_FKPfR-rl3J1Y3n_qtjAAKkD2sb8e6QUJkEbRDqN1t8AQADAgADeQADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nu6p9qa219q81r8ina411o71a.jpg",
         "file_url": "https://drive.google.com/file/d/1uQnHk6k6qwXTBMQUevCDlyalAs62RPGr/view?usp=sharing",
     },
     "book_cae2014_14": {
@@ -700,7 +736,7 @@ BOOKS_DATABASE = {
         "title": "Principles of Flight",
         "details": "A core EASA ATPL textbook building a strong foundation in aerodynamics[cite: 2].",
         "price_usd": 5.99,
-        "cover_url": "AgACAgQAAxkBAAICBmqR2dzaroVen3RqklZayAShHccoAAKlD2sb8e6QUEa_Ev1v9BXUAQADAgADeQADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nulal1n84ofg1suk15t0d611a.jpg",
         "file_url": "https://drive.google.com/file/d/1N9i_GQpWJtKOXXs5sCl68MUJ33o5TWNT/view?usp=sharing",
     },
     "book_cae2014_15": {
@@ -709,7 +745,7 @@ BOOKS_DATABASE = {
         "title": "Communications",
         "details": "A core EASA ATPL textbook covering radiotelephony procedures and phraseology[cite: 2].",
         "price_usd": 5.99,
-        "cover_url": "AgACAgQAAxkBAAICCGqR2xa8f-Slq_-9zRtqFyCep10MAAKnD2sb8e6QUETbfD8ardaKAQADAgADeQADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nv3mddcg1ihp1ijq6q6q5i1a.jpg",
         "file_url": "https://drive.google.com/file/d/1K24-dqh-v04K-YzH0sAek5E9FWP3w6DN/view?usp=sharing",
     },
 
@@ -720,7 +756,7 @@ BOOKS_DATABASE = {
         "title": "Aeronautical Chart User's Guide (12th Edition)",
         "details": "A comprehensive FAA guide to understanding all symbols and terms on U.S. aviation charts, covering VFR and IFR charts, terminal procedures, and airspace classifications. It is an essential reference for novice and experienced pilots alike.",
         "price_usd": 11.99,
-        "cover_url": "AgACAgQAAxkBAAICI2qR_XKj3vDNLZTsHMXKKu4yrIm3AAIUEGsb8e6QUA_nX4P6UqcrAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka65vrdm41uu6efeood11q21a.jpg",
         "file_url": "https://drive.google.com/file/d/1RoxMzn7AQo73FCaPXTbnCUUGeMeWa3gS/view?usp=sharing",
     },
     "book_faa_2": {
@@ -729,7 +765,7 @@ BOOKS_DATABASE = {
         "title": "Pilot's Handbook of Aeronautical Knowledge (FAA-H-8083-25)",
         "details": "An official FAA handbook that provides essential, foundational knowledge for all pilots, from students to those seeking advanced certification. It covers a broad spectrum of topics including aerodynamics, aircraft systems, flight instruments, weather theory, and airspace regulations, serving as a primary reference for pilot training.",
         "price_usd": 14.99,
-        "cover_url": "AgACAgQAAxkBAAICJ2qSAAFM4gqmhBOPls8iZfmzND4nKgACIhBrG_HukFD3f4cqvl6BLAEAAwIAA3gAAz0E",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka660bncjfjdijqlh0v7oh1a.jpg",
         "file_url": "https://drive.google.com/file/d/1xQelM_6c1_SEi27n-tXPXtU89HWdEKn2/view?usp=sharing",
     },
     "book_faa_3": {
@@ -738,7 +774,7 @@ BOOKS_DATABASE = {
         "title": "Aviation Maintenance Technician Handbook – Airframe, Volume 1 (FAA-H-8083-31)",
         "details": "The official FAA handbook for A&P mechanics covering airframe structures and systems. Volume 1 includes topics on construction, assembly, fabric covering, structural repairs, and welding. It supports preparation for the FAA Knowledge and O&P exams.",
         "price_usd": 14.99,
-        "cover_url": "AgACAgQAAxkBAAICL2qSAVNgjZ3_mGlqwkt_9u6qKESEAAIkEGsb8e6QUFrVWuimOuUrAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka660tp4rn1lh81qdd1e4e5ju1a.jpg",
         "file_url": "https://drive.google.com/file/d/1uzU2EI1MzPaDMZmT_hDXCJfd3jJM0xI1/view?usp=sharing",
     },
     "book_faa_4": {
@@ -747,7 +783,7 @@ BOOKS_DATABASE = {
         "title": "Aviation Maintenance Technician Handbook – Powerplant, Volume 2 (FAA-H-8083-32)",
         "details": "The official FAA handbook for A&P mechanics preparing for the Powerplant certification. Volume 2 covers critical engine systems and procedures, including lubrication and cooling systems, propellers, engine removal and replacement, engine fire protection systems, and engine maintenance and operation.",
         "price_usd": 14.99,
-        "cover_url": "AgACAgQAAxkBAAICOWqSAsUKSF9G0y8Rv7xlUIxQs_NsAAImEGsb8e6QUCNrRl4DypmYAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka661e6o1cpk1usbt0911jfvqi1a.jpg",
         "file_url": "https://drive.google.com/file/d/1Hdpe8dKg24QGAxf6h3COHxc789eHqYg8/view?usp=sharing",
     },
     "book_faa_5": {
@@ -756,7 +792,7 @@ BOOKS_DATABASE = {
         "title": "Aviation Maintenance Technician Handbook – General (FAA-H-8083-30)",
         "details": "The official FAA handbook for A&P mechanic certification, covering foundational topics common to both Airframe and Powerplant ratings. It includes subjects such as mathematics, physics, aircraft drawings, weight and balance, materials and processes, electricity, inspection, ground operations, and regulations. This volume also includes a comprehensive glossary, which contains the definitions you provided.",
         "price_usd": 14.99,
-        "cover_url": "AgACAgQAAxkBAAICOWqSAxpm_Hr8u3AWhghj-5rCOAa0AAInEGsb8e6QUNUqL8IhbXt9AQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka661v3cp9a15a2ul44pm1d6v1a.jpg",
         "file_url": "https://drive.google.com/file/d/1YoPhT3tIgde3bncIlX1xPzaqdkB-aQeZ/view?usp=sharing",
     },
     "book_faa_6": {
@@ -765,7 +801,7 @@ BOOKS_DATABASE = {
         "title": "Aviation Weather (Advisory Circular AC 00-6A)",
         "details": "The official FAA advisory circular providing essential weather knowledge for pilots and flight operations personnel. The book is divided into two parts: Part I covers weather facts every pilot should know, while Part II contains special topics on high altitude, Arctic, tropical, and soaring weather.",
         "price_usd": 14.99,
-        "cover_url": "AgACAgQAAxkBAAICP2qSA3DkmYkBF6aTOeQuueGbmCJrAAIpEGsb8e6QUNbC4ajjos59AQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka662gsk1e4h1ev412bi1hl01uco1a.jpg",
         "file_url": "https://drive.google.com/file/d/1bDZUzjmpqOKMlnWnsdGBLHXKVGHa0rcr/view?usp=sharing",
     },
     "book_faa_7": {
@@ -774,7 +810,7 @@ BOOKS_DATABASE = {
         "title": "Aircraft Weight and Balance Handbook (FAA-H-8083-1A)",
         "details": "The official FAA guide for pilots and mechanics on weight and balance principles. It includes methods for weighing aircraft, determining the center of gravity, and performing loading computations to ensure safe and efficient flight.",
         "price_usd": 14.99,
-        "cover_url": "AgACAgQAAxkBAAICQ2qSA-yX4UY7Mh9MNaYlgbLMUG5xAAIqEGsb8e6QUGPrRZSq0oHpAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka663bo61cvgk6k1rbrguj10ik1a.jpg",
         "file_url": "https://drive.google.com/file/d/1sbiAVuz1Es0PDYivyCUk6PnP2Fff6Z5j/view?usp=sharing",
     },
     "book_faa_8": {
@@ -783,7 +819,7 @@ BOOKS_DATABASE = {
         "title": "Risk Management Handbook (FAA-H-8083-2)",
         "details": "An official FAA handbook designed to help pilots recognize and manage risk through the application of practical tools and strategies. It covers essential topics such as identifying hazards, assessing and mitigating risk, aeronautical decision-making, threat and error management, and automation, all aimed at reducing the 85% of aviation accidents attributed to 'pilot error'.",
         "price_usd": 14.99,
-        "cover_url": "AgACAgQAAxkBAAICR2qSBD_ggmSbOYEd-7b9-OlK99RIAAIrEGsb8e6QUB-_suAGtGRhAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka663s0r1hedgoo1nck9it1jpu1a.jpg",
         "file_url": "https://drive.google.com/file/d/17gGPVHSsduvC67DTbOaYedaRZu_0tv6v/view?usp=sharing",
     },
     "book_faa_9": {
@@ -792,7 +828,7 @@ BOOKS_DATABASE = {
     "title": "Airplane Flying Handbook (FAA-H-8083-3B)",
     "details": "The official FAA guide for pilots, covering everything from ground operations and basic flight maneuvers to stalls, spins, takeoffs, landings, and emergency procedures. It is an essential reference for student pilots and those preparing for additional certificates.",
     "price_usd": 14.99,
-    "cover_url": "AgACAgQAAxkBAAIC3mqS_Zpxc1NFeyA5-PnvN7-n9B8fAALIEGsbw7WYUDFrHXgwS8HVAQADAgADeAADPQQ",
+    "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka664c4l17k96k111ne1k3cht61a.jpg",
     "file_url": "https://drive.google.com/file/d/1wvTHog8W85Ub_VXl51rLpYpAL_KVNOwt/view?usp=sharing",
         },
     "book_faa_10": {
@@ -801,7 +837,7 @@ BOOKS_DATABASE = {
         "title": "Weight-Shift Control Aircraft Flying Handbook (FAA-H-8083-5)",
         "details": "The official FAA handbook that introduces the basic knowledge and skills essential for piloting weight-shift control (WSC) aircraft. Flight control of these aircraft depends on the wing's ability to deform flexibly rather than on the use of control surfaces. This handbook is for student pilots, as well as those pursuing more advanced pilot certificates.",
         "price_usd": 14.99,
-        "cover_url": "AgACAgQAAxkBAAICT2qSBgTnzTX-bDcfAYHpdafGVO2vAAIvEGsb8e6QUL9OzPgUNZYwAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka664sq31ava5cs14jc11nf1raa1a.jpg",
         "file_url": "https://drive.google.com/file/d/1-9FchobueyG1Ur0xYdff7mgDgE0Qt52a/view?usp=sharing",
     },
     "book_faa_11": {
@@ -810,7 +846,7 @@ BOOKS_DATABASE = {
         "title": "Advanced Avionics Handbook (FAA-H-8083-6)",
         "details": "The official FAA technical reference for pilots operating aircraft with advanced avionics, including integrated 'glass cockpit' systems. It covers Primary Flight Displays (PFD), Multi-Function Displays (MFD), moving maps, cockpit weather, terrain awareness, and traffic data.",
         "price_usd": 14.99,
-        "cover_url": "AgACAgQAAxkBAAICU2qSBmuqTJA3Qql6T3omVNKI9XD2AAIyEGsb8e6QUEswJ8SPk5_LAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka665d0geat11fpgoo1dfm1cq31a.jpg",
         "file_url": "https://drive.google.com/file/d/1-auzW7h7G_yZhICCxjH6eWt1ErbQPlki/view?usp=sharing",
     },
     "book_faa_12": {
@@ -819,7 +855,7 @@ BOOKS_DATABASE = {
         "title": "Aviation Instructor's Handbook (FAA-H-8083-9A)",
         "details": "The official FAA guide for flight, ground, and aviation maintenance instructors. It covers the fundamentals of teaching and learning, focusing on aeronautical knowledge and skills to help educators effectively train the next generation of pilots and create a safety-focused learning environment.",
         "price_usd": 14.99,
-        "cover_url": "AgACAgQAAxkBAAICV2qSBqq-nWbHm3qNreDdf2YLJgAB8gACMxBrG_HukFDHE8lPyoVHewEAAwIAA3gAAz0E",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka665tgij0amhr21j1ohljvr1a.jpg",
         "file_url": "https://drive.google.com/file/d/12FP13Cnh5PRvSk9ks9lH1RelLtrBJpMO/view?usp=sharing",
     },
     "book_faa_13": {
@@ -828,7 +864,7 @@ BOOKS_DATABASE = {
         "title": "Instrument Flying Handbook (FAA-H-8083-15A)",
         "details": "The official FAA guide for pilots training for an instrument rating, as well as instrument-rated pilots wishing to improve their knowledge and skills. The handbook covers the National Airspace System, ATC procedures, human factors, aerodynamics, instrument flight techniques, navigation systems, and IFR flight operations.",
         "price_usd": 14.99,
-        "cover_url": "AgACAgQAAxkBAAICW2qSBtzw8redc87MQPJtXL9UyHrYAAI0EGsb8e6QUPXZq62C0xxMAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka666oimitg1s6p19eg1dr7m721a.jpg",
         "file_url": "https://drive.google.com/file/d/1lVBsJhjZQxoY1LHWgpmHWq587rMUkfuq/view?usp=sharing",
     },
     "book_faa_14": {
@@ -837,7 +873,7 @@ BOOKS_DATABASE = {
         "title": "Flight Navigator Handbook (FAA-H-8083-18)",
         "details": "The official FAA reference for air navigation, covering how to measure and chart the earth, use flight instruments for navigation, and handle preflight planning and in-flight procedures, along with a celestial computation sheet.",
         "price_usd": 14.99,
-        "cover_url": "AgACAgQAAxkBAAICX2qSB0Nuo1CiFnLjo4SilOndsV6IAAI1EGsb8e6QUI6TmWUWLsjTAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka6678vigr28311276e26b581a.jpg",
         "file_url": "https://drive.google.com/file/d/1C3hbCEzbvi3ivirAVzj4HLJWRUOyPXyq/view?usp=sharing",
     },
     "book_faa_15": {
@@ -846,7 +882,7 @@ BOOKS_DATABASE = {
         "title": "Pilot's Handbook of Aeronautical Knowledge (FAA-H-8083-25B)",
         "details": "An official FAA handbook providing essential, foundational knowledge for all pilots, from student pilots to those seeking advanced certification. It covers a broad spectrum of topics including principles of flight, aircraft systems, weather theory, airspace, navigation, and aeronautical decision-making.",
         "price_usd": 14.99,
-        "cover_url": "AgACAgQAAxkBAAICY2qSB6lGIMs7tzpqb8o8QvO9GlDKAAI2EGsb8e6QUJA2wkfRM3EXAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka667p5h7ke1u4a1t3laftk011a.jpg",
         "file_url": "https://drive.google.com/file/d/16RqKgJ-_Gbl4YEu5840k4j3sXt0O6X6z/view?usp=sharing",
     },
 
@@ -857,7 +893,7 @@ BOOKS_DATABASE = {
         "title": "The Pilot's Manual: Access to Flight",
         "details": "A comprehensive digital training manual for pilots pursuing Private Pilot and Instrument Rating certifications together.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAANsapCt3ZdeTD4_z50hoq1EYv9fsMIAAjsRaxtZgIBQVPSaNBspZdQBAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5fcb0eluvfcc1pb26at7r81a.jpg",
         "file_url": "https://drive.google.com/file/d/1LB1glY3PPsp7k7AeiQWVMeZ0UvC5dG3N/view?usp=sharing",
     },
     "book_asa_2": {
@@ -866,7 +902,7 @@ BOOKS_DATABASE = {
         "title": "Aeronautical Chart User's Guide, 13th Edition",
         "details": "The definitive FAA reference for understanding all symbols and information on U.S. aviation charts.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAN5apC0IlyTB-BR4KDZ848RdCL5ZkgAAj4RaxtZgIBQbxJK3fEczukBAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5ms4m994p1vml6tau3u1bu1a.jpg",
         "file_url": "https://drive.google.com/file/d/1hdUn_xLORCEO32bmGJip1Pb-rBFO40WV/view?usp=sharing",
     },
     "book_asa_3": {
@@ -875,7 +911,7 @@ BOOKS_DATABASE = {
         "title": "Aircraft Dispatcher Oral Exam Guide",
         "details": "An exam preparation guide for the FAA Aircraft Dispatcher certificate.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAN7apC0eylAt5u6D6Bn1ZGEBnYGN9IAAkARaxtZgIBQ4FqRCrT2G74BAAMCAAN5AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n078a1a3b6j713991n56i3v1a.jpg",
         "file_url": "https://drive.google.com/file/d/1WY5ws-asrRMmhMzdgofCHC16XIhbkdet/view?usp=sharing",
     },
     "book_asa_4": {
@@ -884,7 +920,7 @@ BOOKS_DATABASE = {
         "title": "Airline Transport Pilot Test Prep 2020",
         "details": "A study guide for the FAA Airline Transport Pilot and Aircraft Dispatcher Knowledge Exams.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAN9apC02wmoBmK1iIBO5ItNx_YTEysAAkERaxtZgIBQ7cp8yI9LPZcBAAMCAAN5AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n1dq61q7e1d9c1jvd1fhi4ua1a.jpg",
         "file_url": "https://drive.google.com/file/d/1l91Gc2HiAQA5WC9kB7nulUMydaYM2TBH/view?usp=sharing",
     },
     "book_asa_5": {
@@ -893,7 +929,7 @@ BOOKS_DATABASE = {
         "title": "Checklist for Success: Airline Interview",
         "details": "A step-by-step interview preparation guide for aspiring airline pilots.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAN_apC1PdA0nMFhGRAih0Z9ivZeZNYAAkMRaxtZgIBQojwNT1OtvO4BAAMCAAN5AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n221e1ankvcqcf11edbscd1a.jpg",
         "file_url": "https://drive.google.com/file/d/1cSW0DeEWrm1NMYcxTtJ6dwsqSHbVONzP/view?usp=sharing",
     },
     "book_asa_6": {
@@ -902,7 +938,7 @@ BOOKS_DATABASE = {
         "title": "Fly the Wing: Flight Training Handbook",
         "details": "A comprehensive textbook on operating transport-category airplanes.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAOBapC1kUcDnmb_bK8wDY6MoecOfQcAAkURaxtZgIBQ99O5fKbaaqwBAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n2fc61q7saak1i137cs1a721a.jpg",
         "file_url": "https://drive.google.com/file/d/1Z7NAri8m7Aq_Kos6Q1ZOl5EHp98RWaNg/view?usp=sharing",
     },
     "book_asa_7": {
@@ -911,7 +947,7 @@ BOOKS_DATABASE = {
         "title": "Instrument Rating Test Prep 2017",
         "details": "An FAA exam study guide containing over 900 sample questions.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAODapC14oI0hwfmTmQ7WvSJrK1aZZ8AAkYRaxtZgIBQCZcezZNntc0BAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n2t9e7jv13j7132sntq1btk1a.jpg",
         "file_url": "https://drive.google.com/file/d/1u20ITt8yOxvzu1C058FoLVReshR17Sa1/view?usp=sharing",
     },
     "book_asa_8": {
@@ -920,7 +956,7 @@ BOOKS_DATABASE = {
         "title": "Practical Aviation & Aerospace Law",
         "details": "A comprehensive textbook providing foundational legal knowledge.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAOFapC2M_Bt8qcWjZk3J7OTECFIn6EAAkcRaxtZgIBQtV73oRA7-6EBAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5fch9154h11ds3ak1jvtrc21a.jpg",
         "file_url": "https://drive.google.com/file/d/1YSu33WoyBlmN-FEwtXxzli9f4i1WdBzp/view?usp=sharing",
     },
     "book_asa_9": {
@@ -929,7 +965,7 @@ BOOKS_DATABASE = {
         "title": "Say Again, Please: Radio Communications",
         "details": "A practical guide to mastering aviation radio communications.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAOIapC2di9dOp3FM82PVa0C9bU68f4AAkgRaxtZgIBQqT8W8qa2wwoBAAMCAAN5AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n3c0l1oos1v9f6nmtr9jtu1a.jpg",
         "file_url": "https://drive.google.com/file/d/14pKkDi8ilyOI5qxxGufe0XU7cM-AGPue/view?usp=sharing",
     },
     "book_asa_10": {
@@ -938,7 +974,7 @@ BOOKS_DATABASE = {
         "title": "The Turbine Pilot's Flight Manual",
         "details": "A comprehensive guide for pilots transitioning to turbine-powered aircraft.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAOKapC2vLB6W4sOnCpNO0R_onP9v9cAAkkRaxtZgIBQ1fqPKtvVjxEBAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5fdlec1lnr1npkq9rakjieb1a.jpg",
         "file_url": "https://drive.google.com/file/d/1-c_4wkDYk1Ms2Zhzgh3e4QFUXFHIvHjc/view?usp=sharing",
     },
     "book_asa_11": {
@@ -947,7 +983,7 @@ BOOKS_DATABASE = {
         "title": "Pilots In Command: Your Best Trip, Every Trip",
         "details": "A leadership and professionalism guide for airline pilots.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAOoapDBM_Z3xp4kqufFDDhFshsppL4AAlIRaxtZgIBQ8PRaRVK_6Z8BAAMCAAN4AAM9BA",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n3p5p19rc1u2vdjr1m351ra71a.jpg",
         "file_url": "https://drive.google.com/file/d/103mOUIjSZVV_7snCi5CM5WLeSm6yCylS/view?usp=sharing",
     },
 
@@ -1122,7 +1158,7 @@ BOOKS_DATABASE = {
         "title": "Procedures for Air Navigation Services – Air Traffic Management (Doc 4444)",
         "details": "The official ICAO manual specifying air traffic control procedures in detail. It is a fundamental reference for air traffic controllers and flight crews operating internationally, covering separation minima, ATS surveillance services, emergency procedures, and air traffic control clearances.",
         "price_usd": 0.0,
-        "cover_url": "AgACAgQAAxkBAAICdmqSEWSr2vUg5MI8ZgoXFUI2QmU6AAJDEGsb8e6QUKOKRSCLV_6BAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n6uogjfdbh1ch51ff412ll1a.jpg",
         "file_url": "https://drive.google.com/file/d/1eCHfTjCJWileQPnQ3MBMgmfK5wcJzbd3/view?usp=sharing"
     },
     "book_free_2": {
@@ -1140,7 +1176,7 @@ BOOKS_DATABASE = {
         "title": "Procedures for Air Navigation Services - ICAO Abbreviations and Codes (Doc 8400)",
         "details": "The official ICAO document that specifies standardized abbreviations and codes for worldwide use in international aeronautical telecommunication and in aeronautical information documents.",
         "price_usd": 0.0,
-        "cover_url": "AgACAgQAAxkBAAICgGqSEcee8JGg5FFusNhwZZ1wL6XZAAJFEGsb8e6QUFBPbHkzPnd0AQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n7dda10cl1oag1viigf36791a.jpg",
         "file_url": "https://drive.google.com/file/d/1DIyh6gHoXumJPQryz0_CL9m6glTh_p5a/view?usp=sharing"
     },
     "book_free_4": {
@@ -1149,7 +1185,7 @@ BOOKS_DATABASE = {
         "title": "Manual of Radiotelephony (Doc 9432)",
         "details": "The official ICAO manual that establishes the standard phraseology and communication procedures for aeronautical radiotelephony, detailing distress (MAYDAY) and urgency (PAN PAN) situations.",
         "price_usd": 0.0,
-        "cover_url": "AgACAgQAAxkBAAIChGqSEidTL2WMTsxSP1wdkUzy-GLmAAJJEGsb8e6QUGUIAAGzRwZpqQEAAwIAA3gAAz0E",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n7saq1pki10be1b1q1vao3he1a.jpg",
         "file_url": "https://drive.google.com/file/d/14rSaSdEEvI8WxBb_rUps2UZB1_gfX8Hx/view?usp=sharing"
     },
     "book_free_5": {
@@ -1158,7 +1194,7 @@ BOOKS_DATABASE = {
         "title": "Manual of Air Traffic Services Data Link Applications (Doc 9694)",
         "details": "An ICAO guidance document introducing concepts of data link-based ATS like ADS, CPDLC, and DFIS.",
         "price_usd": 0.0,
-        "cover_url": "AgACAgQAAxkBAAICiGqSEnk5CvreOYIHBR74QD49Q0k1AAJNEGsb8e6QUAR4t6tzUjNmAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n8al8nk91o751l31s881b9v1a.jpg",
         "file_url": "https://drive.google.com/file/d/1dPlaydnWFPi1jKC1YuVKju9s8g1rCt9r/view?usp=sharing"
     },
     "book_free_6": {
@@ -1167,7 +1203,7 @@ BOOKS_DATABASE = {
         "title": "Manual of Aircraft Accident and Incident Investigation - Part I (Doc 9756)",
         "details": "The official ICAO manual providing the framework for establishing an independent accident investigation authority for prevention.",
         "price_usd": 0.0,
-        "cover_url": "AgACAgQAAxkBAAICjGqSErAoygHBOSSyIwUCX9yXWbXtAAJOEGsb8e6QUOkPuKq82YINAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n8ostl8i1h0b1aqr15a113hb1a.jpg",
         "file_url": "https://drive.google.com/file/d/18yXDaemY1i3JZV_TiWabqwHSBieuKoPh/view?usp=sharing"
     },
     "book_free_7": {
@@ -1176,7 +1212,7 @@ BOOKS_DATABASE = {
         "title": "Global Navigation Satellite System (GNSS) Manual (Doc 9849)",
         "details": "The official ICAO manual providing guidance on the implementation and general overview of GNSS.",
         "price_usd": 0.0,
-        "cover_url": "AgACAgQAAxkBAAICkGqSEzjcrZHSO1Zlsgs2B4icDLAkAAJPEGsb8e6QUH_-4wmt4Kv5AQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5ne1fe5v1et111mp9q2qcs1a.jpg",
         "file_url": "https://drive.google.com/file/d/155xFWIg13GV-vtGYjIGKUpLUNo48FxNM/view?usp=sharing"
     },
     "book_free_8": {
@@ -1185,7 +1221,7 @@ BOOKS_DATABASE = {
         "title": "Performance-based Communication and Surveillance (PBCS) Manual (Doc 9869)",
         "details": "Provides the framework for managing communication and surveillance performance according to RCP and RSP specifications.",
         "price_usd": 0.0,
-        "cover_url": "AgACAgQAAxkBAAIClGqSE_MHolkUTcynUJipjscMKbQYAAJQEGsb8e6QUB3y43eoSoQ7AQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n9e89ii41l8e1mqsp2u16091a.jpg",
         "file_url": "https://drive.google.com/file/d/1kerK4wjYrbL3V2I93vGnruDjbNRodmnE/view?usp=sharing"
     },
     "book_free_9": {
@@ -1194,7 +1230,7 @@ BOOKS_DATABASE = {
         "title": "RNP AR Procedure Design Manual (Doc 9905)",
         "details": "Provides technical criteria for designing RNP AR instrument approach and departure procedures.",
         "price_usd": 0.0,
-        "cover_url": "AgACAgQAAxkBAAICmGqSFNvPwT-Wu-i9adAR_KG0UmQ_AAJSEGsb8e6QUKUduUaISB5EAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n9sh01dov1ofjkes2ejr51a.jpg",
         "file_url": "https://drive.google.com/file/d/13_xZzXu5GzZxQN-aPKGFMdLVFHlOKXNa/view?usp=sharing"
     },
     "book_free_10": {
@@ -1203,7 +1239,7 @@ BOOKS_DATABASE = {
         "title": "Procedures for Air Navigation Services – Aerodromes (Doc 9981)",
         "details": "Specifies detailed operational procedures for aerodrome operators, complementing Annex 14.",
         "price_usd": 0.0,
-        "cover_url": "AgACAgQAAxkBAAICnGqSFRzynlCsEhAG9efhofv0D7axAAJTEGsb8e6QUDJeaQSbbOEVAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5na9dg1h8717g11hr1tqs1atb1a.jpg",
         "file_url": "https://drive.google.com/file/d/1zM9q-b1k02vkNTIlRJDc1UmW9DsocjAt/view?usp=sharing"
     },
     "book_free_11": {
@@ -1221,7 +1257,7 @@ BOOKS_DATABASE = {
         "title": "Manual on Remotely Piloted Aircraft Systems (RPAS) (Doc 10019)",
         "details": "Provides guidance for introducing RPAS into non-segregated airspace and at aerodromes.",
         "price_usd": 0.0,
-        "cover_url": "AgACAgQAAxkBAAICpGqSFqiUZswLWeYyfu2sTyfO8xgSAAJWEGsb8e6QUF1zvHnN2MFuAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nanjb1pmak7pqip8crbp1a.jpg",
         "file_url": "https://drive.google.com/file/d/18PHENLvwL2KUW8Tcfz61WVDsbHfiz0u2/view?usp=sharing"
     },
     "book_free_13": {
@@ -1239,7 +1275,7 @@ BOOKS_DATABASE = {
         "title": "Cabin Crew Safety Training Manual (Doc 10002)",
         "details": "Provides competency-based training guidance for cabin crew members regarding safety and emergency procedures.",
         "price_usd": 0.0,
-        "cover_url": "AgACAgQAAxkBAAICrGqSFxdy8IMU3Kkk3RG9JVEdFeNzAAJYEGsb8e6QUO984Vs29daeAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nb5eg1hi21a9018c91g2f1ea71a.jpg",
         "file_url": "https://drive.google.com/file/d/1mddBZSKG0ueibECnakPUYMOKmotV8fQj/view?usp=sharing"
     },
     # Keep the original ID so buttons on older Telegram messages still resolve safely.
@@ -1250,7 +1286,7 @@ BOOKS_DATABASE = {
         "title": "Check Your Aviation English",
         "details": "A self-study preparation book for pilots and ATCOs aiming to achieve ICAO Level 4 English proficiency.",
         "price_usd": 0.0,
-        "cover_url": "AgACCagQAAxkBAAICsGqSGBGctEBN2Jyger35QdySYEfqAAJaEGsb8e6QUCarDeTQ6e8QAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5fdqh61h73e7v1jv7bca1d3m1a.jpg",
         "file_url": "https://drive.google.com/file/d/1wZ7E4xXYlsRVn3UYesuDYqATyMNJkCwv/view?usp=sharing"
     },
     "book_free_16": {
@@ -1259,7 +1295,7 @@ BOOKS_DATABASE = {
         "title": "Flightpath: Aviation English for Pilots and ATCOs (Student's Book)",
         "details": "The definitive course for pilots and air traffic controllers needing ICAO Level 4 proficiency.",
         "price_usd": 0.0,
-        "cover_url": "AgACAgQAAxkBAAICtGqSGMKZigjmPsiw9St7Rozw-L6eAAJbEGsb8e6QUCmrRSM6aQXAAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nbja8dqh178f1i796keok41a.jpg",
         "file_url": "https://drive.google.com/file/d/1AYX5gPPjesaujVkSTg-pDaoSw8cPlvA4/view?usp=sharing"
     },
 
@@ -1270,7 +1306,7 @@ BOOKS_DATABASE = {
         "title": "The Turbine Pilot's Flight Manual",
         "details": "General flight safety, jet systems, and turbine operations reference book.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAIDHWqTVXMpTDYwGjNBrQvH2wrfGd5kAAJZEWsbw7WYUDFeHRtco6omAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5fdlec1lnr1npkq9rakjieb1a.jpg",
         "file_url": "https://drive.google.com/file/d/1-c_4wkDYk1Ms2Zhzgh3e4QFUXFHIvHjc/view?usp=sharing",
     },
     "book_aviation_2": {
@@ -1279,7 +1315,7 @@ BOOKS_DATABASE = {
         "title": "Aerodynamics for Naval Aviators",
         "details": "The classic manual on aircraft aerodynamic performance, stability, and control.",
         "price_usd": 5.99,
-        "cover_url": "AgACAgQAAxkBAAIDH2qTXrvgzP6x4x7tRiZB1irKWz5fAAJxEWsbw7WYUIWSQaVEWzIhAQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n5s5ahjk1jjprfs179t1gsv1a.jpg",
         "file_url": "https://drive.google.com/file/d/1LqE-Y4j84IxhITdULIU5VhKpD1cdp1Jj/view?usp=sharing",
     },
     "book_aviation_3": {
@@ -1288,7 +1324,7 @@ BOOKS_DATABASE = {
         "title": "Weather Flying by Robert N. Buck",
         "details": "An essential pilot's guide to understanding weather patterns and flying safely in adverse conditions.",
         "price_usd": 12.99,
-        "cover_url": "AgACAgQAAxkBAAIDImqTX9dK0o1hymjLD7tuhJbLtiHiAAJzEWsbw7WYUIHZL7P4GW79AQADAgADeAADPQQ",
+        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n6a3ucj5nso1qva1a7tr7m1a.jpg",
         "file_url": "https://drive.google.com/file/d/1Ag4G9KehOkEF7WIcG006sU4K10O7Yqet/view?usp=sharing",
     },
 }
@@ -1713,7 +1749,7 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             try:
                 sent_photo = await context.bot.send_photo(
                     chat_id=chat_id,
-                    photo=book["cover_url"],
+                    photo=await catalog_photo_argument(book["cover_url"]),
                     caption=caption_text,
                     parse_mode="Markdown",
                     reply_markup=keyboard,
