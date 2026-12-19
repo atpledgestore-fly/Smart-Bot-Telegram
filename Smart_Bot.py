@@ -5,6 +5,7 @@ import asyncio
 import json
 import re
 from functools import lru_cache
+from pathlib import Path
 from sheet_prices import SheetPrices
 from urllib.error import URLError
 from urllib.request import Request, build_opener, HTTPRedirectHandler
@@ -110,6 +111,9 @@ def payhip_cover_bytes(url):
 
 
 async def catalog_photo_argument(cover):
+    if cover == "local_tc_manual":
+        data = await asyncio.to_thread(Path(__file__).with_name("tc-manual-cover.jpg").read_bytes)
+        return InputFile(data, filename="cover.jpg")
     if cover.startswith("https://pe56d.s3.amazonaws.com/"):
         # Payhip delivers the original with a generic MIME type. Upload it as a JPEG photo explicitly.
         data = await asyncio.to_thread(payhip_cover_bytes, cover)
@@ -1071,6 +1075,10 @@ BOOKS_DATABASE = {
         "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n6a3ucj5nso1qva1a7tr7m1a.jpg",
         "file_url": "https://drive.google.com/file/d/1Ag4G9KehOkEF7WIcG006sU4K10O7Yqet/view?usp=sharing",
     },
+    'book_aviation_flight_history': {'category_id': 'cat_aviation_books', 'category_name': '📖 Essential Aviation Books', 'title': 'Flight: The Complete History of Aviation | R.G. Grant', 'details': 'R.G. Grant’s illustrated history of aviation, from the first powered flights to spaceflight. 2017 updated U.S. edition, DK Publishing. English PDF. The listing is still being prepared.', 'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka6bqb781qpv7am9b71ciao4q1a.jpg'},
+    'book_aviation_avionics_dev': {'category_id': 'cat_aviation_books', 'category_name': '📖 Essential Aviation Books', 'title': 'Avionics: Development and Implementation | Cary R. Spitzer', 'details': 'Cary R. Spitzer, ed. CRC Press, © 2007. The Development and Implementation volume in the Digital Avionics Handbook, Second Edition: modeling, formal methods, hardware reliability, IMA, certification and aircraft case studies. English PDF, 230 pages.', 'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka6c1fjv8nj8e71chk1gud188v1f.jpg'},
+    'book_aviation_atpl_formulas': {'category_id': 'cat_aviation_books', 'category_name': '📖 Essential Aviation Books', 'title': 'Formulas / ATPL Theory Summary | Rob Groothuis', 'details': '60-page English revision summary by Rob Groothuis. Formulas and study notes across ATPL theory, including navigation, meteorology, flight planning and performance. A revision aid, not an official syllabus.', 'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka6cc6ebn2410osl8a1vakouo1f.jpg'},
+    'book_free_tc_tp1102e': {'category_id': 'cat_free_books', 'category_name': '🎁 Free Aviation Books', 'title': 'Aeroplane Flight Training Manual | Transport Canada', 'details': 'Transport Canada, 4th edition (revised), August 2004, TP1102E. A flight-training reference for student pilots and instructors. The PDF is provided free by the Government of Canada; it may show an archive notice first. ATPL EDGE created this catalog artwork and does not host or sell the manual.', 'cover_url': 'local_tc_manual'},
 }
 # ---------------------------------------------------------
 # Keyboards
@@ -1078,6 +1086,9 @@ BOOKS_DATABASE = {
 # Product pages verified from the Payhip dashboard. No checkout URLs or delivery URLs.
 # Prices are catalog labels; the published product page is authoritative.
 PAYHIP_LINKS = {
+    'book_aviation_flight_history': 'https://payhip.com/b/GkUtc',
+    'book_aviation_avionics_dev': 'https://payhip.com/b/JQvgo',
+    'book_aviation_atpl_formulas': 'https://payhip.com/b/KBSNP',
     'book_asa_1': 'https://payhip.com/b/yuvhZ',
     'book_asa_10': 'https://payhip.com/b/uv6Qt',
     'book_asa_11': 'https://payhip.com/b/yK24B',
@@ -1153,7 +1164,17 @@ PAYHIP_LINKS = {
     'book_free_9': 'https://payhip.com/b/fiyFP',
 }
 STUDY_PLANNER_PAGE = 'https://payhip.com/b/F5cEU'
-PRICE_CATALOG = SheetPrices({k: url.rsplit('/', 1)[-1] for k, url in PAYHIP_LINKS.items()}, STUDY_PLANNER_PAGE.rsplit('/', 1)[-1])
+OFFICIAL_RESOURCES = {'book_free_tc_tp1102e': ('official_tc_tp1102e', 'https://publications.gc.ca/collections/collection_2024/tc/T52-14-2004-eng.pdf', 'https://publications.gc.ca/site/eng/9.937769/publication.html')}
+PRICED_BOOK_KEYS = set(PAYHIP_LINKS) | set(OFFICIAL_RESOURCES)
+PRICE_CATALOG = SheetPrices({k: url.rsplit('/', 1)[-1] for k, url in PAYHIP_LINKS.items()} | {k: v[0] for k, v in OFFICIAL_RESOURCES.items()}, STUDY_PLANNER_PAGE.rsplit('/', 1)[-1])
+
+
+def book_availability_note(key):
+    if key in OFFICIAL_RESOURCES:
+        return 'Free official government resource. The Government of Canada link may display an archive notice before opening the PDF.'
+    if key in PAYHIP_LINKS:
+        return CATALOG_NOTE
+    return 'No Payhip listing is available for this title yet.'
 
 
 async def planner_caption():
@@ -1170,6 +1191,10 @@ def listing_markup(book_id):
     rows = []
     if book_id in PAYHIP_LINKS:
         rows.append([InlineKeyboardButton("View on Payhip", url=PAYHIP_LINKS[book_id])])
+    elif book_id in OFFICIAL_RESOURCES:
+        _, pdf, reference = OFFICIAL_RESOURCES[book_id]
+        rows.append([InlineKeyboardButton("Open official free PDF", url=pdf)])
+        rows.append([InlineKeyboardButton("Government publication page", url=reference)])
     rows.extend([
         [InlineKeyboardButton("Back to category", callback_data=book["category_id"])],
         [InlineKeyboardButton("Main menu", callback_data="back_to_categories")],
@@ -1202,6 +1227,9 @@ def get_socials_keyboard():
         [InlineKeyboardButton("⬅️ Return to Main Menu", callback_data="back_to_categories")]
     ])
 
+TERMS_TEXT = 'Terms & Conditions\n\n1. All digital materials are for personal educational use only.\n\n2. Redistribution or commercial resale is strictly prohibited.\n\n3. ATPL EDGE books are digital ebooks, not physical books. We do not offer change-of-mind returns or refunds once digital delivery has begun where you expressly agreed to immediate delivery and acknowledged losing your withdrawal right. This does not affect your statutory rights, including if a file is faulty, missing or not as described.'
+
+
 def get_shop_categories_keyboard():
     keyboard = [
         [InlineKeyboardButton("🎁 Free Aviation Books", callback_data="cat_free_books")],
@@ -1215,6 +1243,7 @@ def get_shop_categories_keyboard():
         [InlineKeyboardButton("🌐 Connect on Social Media", callback_data="socials_menu")],
         [InlineKeyboardButton("💡 Suggestions & Book Requests", callback_data="suggestions_menu")],
         [InlineKeyboardButton("Support ATPL EDGE", callback_data="donate_menu")],
+        [InlineKeyboardButton("Terms & Conditions", callback_data="terms_menu")],
     ]
     return InlineKeyboardMarkup(keyboard)
 
@@ -1233,6 +1262,7 @@ async def post_init(application):
         BotCommand("orders", "View previous Telegram orders"),
         BotCommand("socials", "Social media"),
         BotCommand("donate", "View the Study Planner on Payhip"),
+        BotCommand("terms", "View terms and digital returns"),
         BotCommand("help", "Get help"),
         BotCommand("paysupport", "Get help with a previous payment"),
     ])
@@ -1243,6 +1273,11 @@ async def post_init(application):
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.message:
         await update.message.reply_text(f"Welcome to the ATPL EDGE catalog.\n\n{CATALOG_NOTE}", reply_markup=get_shop_categories_keyboard())
+
+
+async def terms_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.message:
+        await update.message.reply_text(TERMS_TEXT, reply_markup=get_shop_categories_keyboard())
 
 
 async def shop_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -1285,6 +1320,8 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     data = query.data or ""
     if data in {"agree_terms", "back_to_categories", "view_cart", "checkout_telegram_stars", "checkout_paused"} or data.startswith("remove_cart_"):
         await context.bot.send_message(chat_id=chat_id, text=f"ATPL EDGE Catalog\n\n{CATALOG_NOTE}", reply_markup=get_shop_categories_keyboard())
+    elif data == "terms_menu":
+        await context.bot.send_message(chat_id=chat_id, text=TERMS_TEXT, reply_markup=get_shop_categories_keyboard())
     elif data == "socials_menu":
         await context.bot.send_message(chat_id=chat_id, text="Find ATPL EDGE on social media:", reply_markup=get_socials_keyboard())
     elif data == "suggestions_menu":
@@ -1298,8 +1335,8 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         records = [(key, book) for key, book in BOOKS_DATABASE.items() if book.get("category_id") == data]
         if not records:
             return
-        prices = await PRICE_CATALOG.get() if any(key in PAYHIP_LINKS for key, _ in records) else {}
-        rows = [[InlineKeyboardButton(f"{book['title']} ({prices.get(key, 'Current price unavailable') if key in PAYHIP_LINKS else 'Not listed yet'})", callback_data=f"show_book_{key}")] for key, book in records]
+        prices = await PRICE_CATALOG.get() if any(key in PRICED_BOOK_KEYS for key, _ in records) else {}
+        rows = [[InlineKeyboardButton(f"{book['title']} ({prices.get(key, 'Current price unavailable') if key in PRICED_BOOK_KEYS else 'Not listed yet'})", callback_data=f"show_book_{key}")] for key, book in records]
         rows.append([InlineKeyboardButton("Main menu", callback_data="back_to_categories")])
         await context.bot.send_message(chat_id=chat_id, text=f"{records[0][1]['category_name']}\n\nChoose a title. {CATALOG_NOTE}", reply_markup=InlineKeyboardMarkup(rows))
     elif data.startswith(("show_book_", "buy_")):
@@ -1310,11 +1347,11 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await context.bot.send_message(chat_id=chat_id, text="This catalog item is no longer available.")
             return
         if is_legacy:
-            await context.bot.send_message(chat_id=chat_id, text=f"{book['title']}\n\n{CATALOG_NOTE if key in PAYHIP_LINKS else 'No Payhip listing is available for this title yet.'}", reply_markup=listing_markup(key))
+            await context.bot.send_message(chat_id=chat_id, text=f"{book['title']}\n\n{book_availability_note(key)}", reply_markup=listing_markup(key))
             return
-        prices = await PRICE_CATALOG.get() if key in PAYHIP_LINKS else {}
-        price = prices.get(key, "Current price unavailable") if key in PAYHIP_LINKS else "Not listed on Payhip yet"
-        caption = f"{book['category_name']}\n\n{book['title']}\n\n{book['details']}\n\nCatalog price: {price}\n\n{CATALOG_NOTE if key in PAYHIP_LINKS else 'No Payhip listing is available for this title yet.'}"
+        prices = await PRICE_CATALOG.get() if key in PRICED_BOOK_KEYS else {}
+        price = prices.get(key, "Current price unavailable") if key in PRICED_BOOK_KEYS else "Not listed on Payhip yet"
+        caption = f"{book['category_name']}\n\n{book['title']}\n\n{book['details']}\n\nCatalog price: {price}\n\n{book_availability_note(key)}"
         cover = book.get("cover_url")
         if cover:
             try:
@@ -1405,6 +1442,7 @@ if __name__ == "__main__":
     application.add_handler(CommandHandler("sales", sales_report_command))
     application.add_handler(CommandHandler("socials", socials_command))
     application.add_handler(CommandHandler("donate", donate_command))
+    application.add_handler(CommandHandler("terms", terms_command))
     application.add_handler(CommandHandler("help", help_command))
     
     application.add_handler(CommandHandler("paysupport", help_command))
