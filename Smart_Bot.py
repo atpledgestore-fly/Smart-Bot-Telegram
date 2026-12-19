@@ -5,6 +5,7 @@ import asyncio
 import json
 import re
 from functools import lru_cache
+from sheet_prices import SheetPrices
 from urllib.error import URLError
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from datetime import datetime, timedelta
@@ -1077,90 +1078,98 @@ BOOKS_DATABASE = {
 # Product pages verified from the Payhip dashboard. No checkout URLs or delivery URLs.
 # Prices are catalog labels; the published product page is authoritative.
 PAYHIP_LINKS = {
-    'book_asa_1': ('https://payhip.com/b/yuvhZ', '€14.99'),
-    'book_asa_10': ('https://payhip.com/b/uv6Qt', '€6.99'),
-    'book_asa_11': ('https://payhip.com/b/yK24B', 'Price to be confirmed'),
-    'book_asa_2': ('https://payhip.com/b/0vYD9', 'Price to be confirmed'),
-    'book_asa_3': ('https://payhip.com/b/vRVe6', 'Price to be confirmed'),
-    'book_asa_4': ('https://payhip.com/b/BIV1U', 'Price to be confirmed'),
-    'book_asa_5': ('https://payhip.com/b/ym2t5', 'Price to be confirmed'),
-    'book_asa_6': ('https://payhip.com/b/r0jef', 'Price to be confirmed'),
-    'book_asa_7': ('https://payhip.com/b/a0m1N', 'Price to be confirmed'),
-    'book_asa_8': ('https://payhip.com/b/yA2xk', '€3.99'),
-    'book_asa_9': ('https://payhip.com/b/VhPtT', 'Price to be confirmed'),
-    'book_aviation_1': ('https://payhip.com/b/uv6Qt', '€6.99'),
-    'book_aviation_2': ('https://payhip.com/b/t8N0x', 'Price to be confirmed'),
-    'book_aviation_3': ('https://payhip.com/b/tpG3Z', 'Price to be confirmed'),
-    'book_cae2014_1': ('https://payhip.com/b/j1sqE', '€5.60'),
-    'book_cae2014_10': ('https://payhip.com/b/swWZ7', '€5.60'),
-    'book_cae2014_11': ('https://payhip.com/b/PQWme', '€5.60'),
-    'book_cae2014_12': ('https://payhip.com/b/qpEFJ', '€5.60'),
-    'book_cae2014_13': ('https://payhip.com/b/Toij1', '€5.60'),
-    'book_cae2014_14': ('https://payhip.com/b/FCPiA', '€5.60'),
-    'book_cae2014_15': ('https://payhip.com/b/FYLIK', '€5.60'),
-    'book_cae2014_2': ('https://payhip.com/b/IPi2L', '€5.60'),
-    'book_cae2014_3': ('https://payhip.com/b/GFx0b', '€5.60'),
-    'book_cae2014_4': ('https://payhip.com/b/r4qbj', '€5.60'),
-    'book_cae2014_5': ('https://payhip.com/b/jl56v', '€5.60'),
-    'book_cae2014_6': ('https://payhip.com/b/BIcYG', '€5.60'),
-    'book_cae2014_8': ('https://payhip.com/b/mrh42', '€5.60'),
-    'book_cae2014_9': ('https://payhip.com/b/m50TB', '€5.60'),
-    'book_cae2014_bundle': ('https://payhip.com/b/TC0ul', '€66.64'),
-    'book_cae_1': ('https://payhip.com/b/RvkZA', '€12.14'),
-    'book_cae_10': ('https://payhip.com/b/UfBgP', '€12.14'),
-    'book_cae_11': ('https://payhip.com/b/uwXeW', '€12.14'),
-    'book_cae_12': ('https://payhip.com/b/04wk8', '€12.14'),
-    'book_cae_13': ('https://payhip.com/b/R82yG', '€12.14'),
-    'book_cae_14': ('https://payhip.com/b/adflQ', '€12.14'),
-    'book_cae_15': ('https://payhip.com/b/WkVUN', '€12.14'),
-    'book_cae_2': ('https://payhip.com/b/IlPN7', '€12.14'),
-    'book_cae_3': ('https://payhip.com/b/Jri0m', '€12.14'),
-    'book_cae_4': ('https://payhip.com/b/HkVmo', '€12.14'),
-    'book_cae_5': ('https://payhip.com/b/DXVuq', '€12.14'),
-    'book_cae_6': ('https://payhip.com/b/6Z9FJ', '€12.14'),
-    'book_cae_7': ('https://payhip.com/b/xSbY1', '€12.14'),
-    'book_cae_8': ('https://payhip.com/b/QezCc', '€12.14'),
-    'book_cae_9': ('https://payhip.com/b/W8gbA', '€12.14'),
-    'book_cae_bundle': ('https://payhip.com/b/TCRh3', '€154.79'),
-    'book_faa_1': ('https://payhip.com/b/OiTVH', '€3.99'),
-    'book_faa_10': ('https://payhip.com/b/oWjFl', '€3.99'),
-    'book_faa_11': ('https://payhip.com/b/GgyON', '€3.99'),
-    'book_faa_12': ('https://payhip.com/b/59aPG', '€3.99'),
-    'book_faa_13': ('https://payhip.com/b/FY5lk', '€3.99'),
-    'book_faa_14': ('https://payhip.com/b/I6b0U', '€3.99'),
-    'book_faa_15': ('https://payhip.com/b/cgXsM', '€3.99'),
-    'book_faa_2': ('https://payhip.com/b/XnL9N', '€3.99'),
-    'book_faa_3': ('https://payhip.com/b/6P29z', '€3.99'),
-    'book_faa_4': ('https://payhip.com/b/rvDg7', '€3.99'),
-    'book_faa_5': ('https://payhip.com/b/p56tR', '€3.99'),
-    'book_faa_6': ('https://payhip.com/b/aBHpv', '€3.99'),
-    'book_faa_7': ('https://payhip.com/b/4Kwde', '€3.99'),
-    'book_faa_8': ('https://payhip.com/b/V0ah4', '€3.99'),
-    'book_faa_9': ('https://payhip.com/b/kERf0', '€3.99'),
-    'book_free_1': ('https://payhip.com/b/IeLAb', 'Free'),
-    'book_free_10': ('https://payhip.com/b/EyqOt', 'Free'),
-    'book_free_12': ('https://payhip.com/b/dDykM', 'Free'),
-    'book_free_14': ('https://payhip.com/b/WfFVz', 'Free'),
-    'book_free_15': ('https://payhip.com/b/rE9qw', '€5.99'),
-    'book_free_16': ('https://payhip.com/b/f74Ia', 'Free'),
-    'book_free_3': ('https://payhip.com/b/r16Y9', 'Free'),
-    'book_free_4': ('https://payhip.com/b/vE0uy', 'Free'),
-    'book_free_5': ('https://payhip.com/b/N0Iqm', 'Free'),
-    'book_free_6': ('https://payhip.com/b/pd3rz', 'Free'),
-    'book_free_7': ('https://payhip.com/b/KLBHb', 'Free'),
-    'book_free_8': ('https://payhip.com/b/PufEB', 'Free'),
-    'book_free_9': ('https://payhip.com/b/fiyFP', 'Free'),
+    'book_asa_1': 'https://payhip.com/b/yuvhZ',
+    'book_asa_10': 'https://payhip.com/b/uv6Qt',
+    'book_asa_11': 'https://payhip.com/b/yK24B',
+    'book_asa_2': 'https://payhip.com/b/0vYD9',
+    'book_asa_3': 'https://payhip.com/b/vRVe6',
+    'book_asa_4': 'https://payhip.com/b/BIV1U',
+    'book_asa_5': 'https://payhip.com/b/ym2t5',
+    'book_asa_6': 'https://payhip.com/b/r0jef',
+    'book_asa_7': 'https://payhip.com/b/a0m1N',
+    'book_asa_8': 'https://payhip.com/b/yA2xk',
+    'book_asa_9': 'https://payhip.com/b/VhPtT',
+    'book_aviation_1': 'https://payhip.com/b/uv6Qt',
+    'book_aviation_2': 'https://payhip.com/b/t8N0x',
+    'book_aviation_3': 'https://payhip.com/b/tpG3Z',
+    'book_cae2014_1': 'https://payhip.com/b/j1sqE',
+    'book_cae2014_10': 'https://payhip.com/b/swWZ7',
+    'book_cae2014_11': 'https://payhip.com/b/PQWme',
+    'book_cae2014_12': 'https://payhip.com/b/qpEFJ',
+    'book_cae2014_13': 'https://payhip.com/b/Toij1',
+    'book_cae2014_14': 'https://payhip.com/b/FCPiA',
+    'book_cae2014_15': 'https://payhip.com/b/FYLIK',
+    'book_cae2014_2': 'https://payhip.com/b/IPi2L',
+    'book_cae2014_3': 'https://payhip.com/b/GFx0b',
+    'book_cae2014_4': 'https://payhip.com/b/r4qbj',
+    'book_cae2014_5': 'https://payhip.com/b/jl56v',
+    'book_cae2014_6': 'https://payhip.com/b/BIcYG',
+    'book_cae2014_8': 'https://payhip.com/b/mrh42',
+    'book_cae2014_9': 'https://payhip.com/b/m50TB',
+    'book_cae2014_bundle': 'https://payhip.com/b/TC0ul',
+    'book_cae_1': 'https://payhip.com/b/RvkZA',
+    'book_cae_10': 'https://payhip.com/b/UfBgP',
+    'book_cae_11': 'https://payhip.com/b/uwXeW',
+    'book_cae_12': 'https://payhip.com/b/04wk8',
+    'book_cae_13': 'https://payhip.com/b/R82yG',
+    'book_cae_14': 'https://payhip.com/b/adflQ',
+    'book_cae_15': 'https://payhip.com/b/WkVUN',
+    'book_cae_2': 'https://payhip.com/b/IlPN7',
+    'book_cae_3': 'https://payhip.com/b/Jri0m',
+    'book_cae_4': 'https://payhip.com/b/HkVmo',
+    'book_cae_5': 'https://payhip.com/b/DXVuq',
+    'book_cae_6': 'https://payhip.com/b/6Z9FJ',
+    'book_cae_7': 'https://payhip.com/b/xSbY1',
+    'book_cae_8': 'https://payhip.com/b/QezCc',
+    'book_cae_9': 'https://payhip.com/b/W8gbA',
+    'book_cae_bundle': 'https://payhip.com/b/TCRh3',
+    'book_faa_1': 'https://payhip.com/b/OiTVH',
+    'book_faa_10': 'https://payhip.com/b/oWjFl',
+    'book_faa_11': 'https://payhip.com/b/GgyON',
+    'book_faa_12': 'https://payhip.com/b/59aPG',
+    'book_faa_13': 'https://payhip.com/b/FY5lk',
+    'book_faa_14': 'https://payhip.com/b/I6b0U',
+    'book_faa_15': 'https://payhip.com/b/cgXsM',
+    'book_faa_2': 'https://payhip.com/b/XnL9N',
+    'book_faa_3': 'https://payhip.com/b/6P29z',
+    'book_faa_4': 'https://payhip.com/b/rvDg7',
+    'book_faa_5': 'https://payhip.com/b/p56tR',
+    'book_faa_6': 'https://payhip.com/b/aBHpv',
+    'book_faa_7': 'https://payhip.com/b/4Kwde',
+    'book_faa_8': 'https://payhip.com/b/V0ah4',
+    'book_faa_9': 'https://payhip.com/b/kERf0',
+    'book_free_1': 'https://payhip.com/b/IeLAb',
+    'book_free_10': 'https://payhip.com/b/EyqOt',
+    'book_free_12': 'https://payhip.com/b/dDykM',
+    'book_free_14': 'https://payhip.com/b/WfFVz',
+    'book_free_15': 'https://payhip.com/b/rE9qw',
+    'book_free_16': 'https://payhip.com/b/f74Ia',
+    'book_free_3': 'https://payhip.com/b/r16Y9',
+    'book_free_4': 'https://payhip.com/b/vE0uy',
+    'book_free_5': 'https://payhip.com/b/N0Iqm',
+    'book_free_6': 'https://payhip.com/b/pd3rz',
+    'book_free_7': 'https://payhip.com/b/KLBHb',
+    'book_free_8': 'https://payhip.com/b/PufEB',
+    'book_free_9': 'https://payhip.com/b/fiyFP',
 }
 STUDY_PLANNER_PAGE = 'https://payhip.com/b/F5cEU'
+PRICE_CATALOG = SheetPrices({k: url.rsplit('/', 1)[-1] for k, url in PAYHIP_LINKS.items()}, STUDY_PLANNER_PAGE.rsplit('/', 1)[-1])
 
-CATALOG_NOTE = "Orders and downloads are handled on the Payhip site. Listings that haven't opened yet will show Coming Soon."
+
+async def planner_caption():
+    prices = await PRICE_CATALOG.get()
+    price = prices.get('study_planner', 'Current price unavailable')
+    return f'Meet the ATPL EDGE Study Planner, a printable PDF on Payhip.\n\nCatalog price: {price}\n\n{CATALOG_NOTE}'
+
+
+CATALOG_NOTE = "Payhip handles checkout and downloads. The Payhip checkout price is what you pay. Listings that haven't opened yet will show Coming Soon."
 
 
 def listing_markup(book_id):
     book = BOOKS_DATABASE[book_id]
     rows = []
     if book_id in PAYHIP_LINKS:
-        rows.append([InlineKeyboardButton("View on Payhip", url=PAYHIP_LINKS[book_id][0])])
+        rows.append([InlineKeyboardButton("View on Payhip", url=PAYHIP_LINKS[book_id])])
     rows.extend([
         [InlineKeyboardButton("Back to category", callback_data=book["category_id"])],
         [InlineKeyboardButton("Main menu", callback_data="back_to_categories")],
@@ -1213,6 +1222,11 @@ def get_shop_categories_keyboard():
 # Core Handlers
 # ---------------------------------------------------------
 async def post_init(application):
+    catalog_prices = await PRICE_CATALOG.get()
+    if catalog_prices:
+        logger.info("ATPL EUR Sheet connected: %s catalog routes", len(catalog_prices))
+    else:
+        logger.warning("ATPL EUR Sheet could not be verified at startup")
     await application.bot.set_my_commands([
         BotCommand("start", "Open the catalog"),
         BotCommand("shop", "Browse books"),
@@ -1244,7 +1258,7 @@ async def socials_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def donate_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("The ATPL EDGE Study Planner is a printable PDF on Payhip. When available, you can download it free or choose to pay more to support ATPL EDGE.", reply_markup=support_markup())
+    await update.message.reply_text(await planner_caption(), reply_markup=support_markup())
 
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -1276,7 +1290,7 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif data == "suggestions_menu":
         await context.bot.send_message(chat_id=chat_id, text=f"For suggestions or book requests, email {STORE_EMAIL}.", reply_markup=get_whatsapp_keyboard())
     elif data == "donate_menu":
-        await context.bot.send_message(chat_id=chat_id, text="View the printable Study Planner on Payhip. When available, you can download it free or pay more to support ATPL EDGE.", reply_markup=support_markup())
+        await context.bot.send_message(chat_id=chat_id, text=await planner_caption(), reply_markup=support_markup())
     elif data == "view_orders":
         previous = [o for o in order_history.values() if o.get("user_id") == update.effective_user.id]
         await context.bot.send_message(chat_id=chat_id, text=history_label(previous), reply_markup=get_shop_categories_keyboard())
@@ -1284,7 +1298,8 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         records = [(key, book) for key, book in BOOKS_DATABASE.items() if book.get("category_id") == data]
         if not records:
             return
-        rows = [[InlineKeyboardButton(f"{book['title']} ({PAYHIP_LINKS[key][1] if key in PAYHIP_LINKS else 'Not listed yet'})", callback_data=f"show_book_{key}")] for key, book in records]
+        prices = await PRICE_CATALOG.get() if any(key in PAYHIP_LINKS for key, _ in records) else {}
+        rows = [[InlineKeyboardButton(f"{book['title']} ({prices.get(key, 'Current price unavailable') if key in PAYHIP_LINKS else 'Not listed yet'})", callback_data=f"show_book_{key}")] for key, book in records]
         rows.append([InlineKeyboardButton("Main menu", callback_data="back_to_categories")])
         await context.bot.send_message(chat_id=chat_id, text=f"{records[0][1]['category_name']}\n\nChoose a title. {CATALOG_NOTE}", reply_markup=InlineKeyboardMarkup(rows))
     elif data.startswith(("show_book_", "buy_")):
@@ -1297,8 +1312,9 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if is_legacy:
             await context.bot.send_message(chat_id=chat_id, text=f"{book['title']}\n\n{CATALOG_NOTE if key in PAYHIP_LINKS else 'No Payhip listing is available for this title yet.'}", reply_markup=listing_markup(key))
             return
-        price = PAYHIP_LINKS[key][1] if key in PAYHIP_LINKS else "Not listed on Payhip yet"
-        caption = f"{book['category_name']}\n\n{book['title']}\n\n{book['details']}\n\nPayhip price: {price}\n\n{CATALOG_NOTE if key in PAYHIP_LINKS else 'No Payhip listing is available for this title yet.'}"
+        prices = await PRICE_CATALOG.get() if key in PAYHIP_LINKS else {}
+        price = prices.get(key, "Current price unavailable") if key in PAYHIP_LINKS else "Not listed on Payhip yet"
+        caption = f"{book['category_name']}\n\n{book['title']}\n\n{book['details']}\n\nCatalog price: {price}\n\n{CATALOG_NOTE if key in PAYHIP_LINKS else 'No Payhip listing is available for this title yet.'}"
         cover = book.get("cover_url")
         if cover:
             try:
