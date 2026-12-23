@@ -879,14 +879,6 @@ BOOKS_DATABASE = {
         "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n6uogjfdbh1ch51ff412ll1a.jpg",
         "file_url": "https://drive.google.com/file/d/1eCHfTjCJWileQPnQ3MBMgmfK5wcJzbd3/view?usp=sharing"
     },
-    'book_free_2': {
-        'category_id': 'cat_free_books',
-        'category_name': '🎁 Free Aviation Books',
-        'title': 'Procedures for Air Navigation Services – Aircraft Operations – Volume II (Doc 8168 – 6th Ed, 2014)',
-        'details': 'Aircraft Operations, Volume II: Construction of Visual and Instrument Flight Procedures. This card is for the sixth edition (2014).',
-        'price_usd': 0.0,
-        'cover_url': 'AgACAgQAAxkBAAICemqSEZI1GjyswtfLg75lh7aK7FzpAAJEEGsb8e6QUC2Gun-RoaHdAQADAgADeAADPQQ',
-    },
     "book_free_3": {
         "category_id": "cat_free_books",
         "category_name": "🎁 Free Aviation Books",
@@ -1230,7 +1222,7 @@ PAYHIP_LINKS = {'book_cae_bundle': 'https://payhip.com/b/QLk3Z',
  'book_payhip_z09qe': 'https://payhip.com/b/z09qE'}
 STUDY_PLANNER_PAGE = 'https://payhip.com/b/F5cEU'
 OFFICIAL_RESOURCES = {'book_free_tc_tp1102e': ('official_tc_tp1102e', 'https://publications.gc.ca/collections/collection_2024/tc/T52-14-2004-eng.pdf', 'https://publications.gc.ca/site/eng/9.937769/publication.html')}
-_COMING_SOON_CARD_IDS = ('book_asa_11', 'book_asa_3', 'book_asa_4', 'book_asa_5', 'book_asa_6', 'book_asa_7', 'book_asa_9', 'book_aviation_2', 'book_aviation_3', 'book_faa_2', 'book_faa_3', 'book_free_16', 'book_free_2')
+_COMING_SOON_CARD_IDS = ('book_asa_11', 'book_asa_3', 'book_asa_4', 'book_asa_5', 'book_asa_6', 'book_asa_7', 'book_asa_9', 'book_aviation_2', 'book_aviation_3', 'book_faa_2', 'book_faa_3', 'book_free_16')
 COMING_SOON_KEYS = frozenset(_COMING_SOON_CARD_IDS)
 LEGACY_CARD_ALIASES = {"book_aviation_1": "book_asa_10"}
 PRICED_BOOK_KEYS = set(PAYHIP_LINKS) | set(OFFICIAL_RESOURCES)
