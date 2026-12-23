@@ -78,9 +78,10 @@ WHATSAPP_NUMBER = "218925869198"
 WHATSAPP_URL = f"https://wa.me/{WHATSAPP_NUMBER}"
 
 TELEGRAM_URL = "https://t.me/ATPLEdge"
-INSTAGRAM_URL = "https://www.instagram.com/capt.salem_albarghti"
-TIKTOK_URL = "https://www.tiktok.com/@capt_salemalbarghti"
-PINTEREST_URL = "https://pin.it/1izN38UZ8"
+INSTAGRAM_URL = 'https://www.instagram.com/captsalemyousuf'
+TIKTOK_URL = 'https://www.tiktok.com/@capt_salemfyousuf'
+PINTEREST_URL = 'https://www.pinterest.com/atpledge/'
+YOUTUBE_URL = 'https://www.youtube.com/@ATPL-EDGE'
 
 
 
@@ -397,15 +398,15 @@ BOOKS_DATABASE = {
         "price_usd": 5.99,
         "cover_url": 'https://pe56d.s3.amazonaws.com/o_1ka5nsauh1828mcu1jec1gnnuqv1a.jpg',
     },
-    "book_cae2014_8": {
-        "category_id": "cat_cae_2014",
-        "category_name": "📚 CAE Oxford ATPL 2014 Collection",
-        "title": "Flight Planning and Monitoring",
-        "details": "A core EASA ATPL textbook covering essential knowledge for flight planning[cite: 2].",
-        "price_usd": 5.99,
-        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nsq1r1l4312u810u3teq1o1c1a.jpg",
-        "file_url": "https://drive.google.com/file/d/1dn9zytYld-e3Omp7KLTLjH8xdznoSrsx/view?usp=sharing",
-    },
+    'book_cae2014_8': {'category_id': 'cat_cae_2014',
+     'category_name': '📚 CAE Oxford ATPL 2014 Collection',
+     'title': 'ATPL Flight Planning and Monitoring | CAE Oxford 2014 (PDF)',
+     'details': 'This CAE Oxford 2014 ATPL Flight Planning and Monitoring textbook covers essential '
+                'flight planning knowledge. In the CAE Oxford ATPL 2014 collection. This title is part '
+                'of the 14-volume CAE Oxford ATPL 2014 collection.',
+     'price_usd': 5.99,
+     'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka5nsq1r1l4312u810u3teq1o1c1a.jpg',
+     'file_url': 'https://drive.google.com/file/d/1dn9zytYld-e3Omp7KLTLjH8xdznoSrsx/view?usp=sharing'},
     "book_cae2014_9": {
         "category_id": 'cat_cae_2014',
         "category_name": '📚 CAE Oxford ATPL 2014 Collection',
@@ -446,24 +447,24 @@ BOOKS_DATABASE = {
         "price_usd": 5.99,
         "cover_url": 'https://pe56d.s3.amazonaws.com/o_1ka5nu6p9qa219q81r8ina411o71a.jpg',
     },
-    "book_cae2014_14": {
-        "category_id": "cat_cae_2014",
-        "category_name": "📚 CAE Oxford ATPL 2014 Collection",
-        "title": "Principles of Flight",
-        "details": "A core EASA ATPL textbook building a strong foundation in aerodynamics[cite: 2].",
-        "price_usd": 5.99,
-        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nulal1n84ofg1suk15t0d611a.jpg",
-        "file_url": "https://drive.google.com/file/d/1N9i_GQpWJtKOXXs5sCl68MUJ33o5TWNT/view?usp=sharing",
-    },
-    "book_cae2014_15": {
-        "category_id": "cat_cae_2014",
-        "category_name": "📚 CAE Oxford ATPL 2014 Collection",
-        "title": "Communications",
-        "details": "A core EASA ATPL textbook covering radiotelephony procedures and phraseology[cite: 2].",
-        "price_usd": 5.99,
-        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nv3mddcg1ihp1ijq6q6q5i1a.jpg",
-        "file_url": "https://drive.google.com/file/d/1K24-dqh-v04K-YzH0sAek5E9FWP3w6DN/view?usp=sharing",
-    },
+    'book_cae2014_14': {'category_id': 'cat_cae_2014',
+     'category_name': '📚 CAE Oxford ATPL 2014 Collection',
+     'title': 'ATPL Principles of Flight | CAE Oxford 2014 (PDF)',
+     'details': 'Study aerodynamics with the CAE Oxford 2014 ATPL Principles of Flight textbook. In '
+                'the CAE Oxford ATPL 2014 collection. This title is part of the 14-volume CAE Oxford '
+                'ATPL 2014 collection.',
+     'price_usd': 5.99,
+     'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka5nulal1n84ofg1suk15t0d611a.jpg',
+     'file_url': 'https://drive.google.com/file/d/1N9i_GQpWJtKOXXs5sCl68MUJ33o5TWNT/view?usp=sharing'},
+    'book_cae2014_15': {'category_id': 'cat_cae_2014',
+     'category_name': '📚 CAE Oxford ATPL 2014 Collection',
+     'title': 'ATPL Communications | CAE Oxford 2014 (PDF)',
+     'details': 'This CAE Oxford 2014 ATPL Communications textbook covers radiotelephony procedures '
+                'and phraseology. In the CAE Oxford ATPL 2014 collection. This title is part of the '
+                '14-volume CAE Oxford ATPL 2014 collection.',
+     'price_usd': 5.99,
+     'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka5nv3mddcg1ihp1ijq6q6q5i1a.jpg',
+     'file_url': 'https://drive.google.com/file/d/1K24-dqh-v04K-YzH0sAek5E9FWP3w6DN/view?usp=sharing'},
 
     # ------------------ 3. FAA Books ------------------
     "book_faa_1": {
@@ -520,15 +521,15 @@ BOOKS_DATABASE = {
         "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka662gsk1e4h1ev412bi1hl01uco1a.jpg",
         "file_url": "https://drive.google.com/file/d/1bDZUzjmpqOKMlnWnsdGBLHXKVGHa0rcr/view?usp=sharing",
     },
-    "book_faa_7": {
-        "category_id": "cat_faa_books",
-        "category_name": "📘 FAA Books",
-        "title": "Aircraft Weight and Balance Handbook (FAA-H-8083-1A)",
-        "details": "The official FAA guide for pilots and mechanics on weight and balance principles. It includes methods for weighing aircraft, determining the center of gravity, and performing loading computations to ensure safe and efficient flight.",
-        "price_usd": 14.99,
-        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka663bo61cvgk6k1rbrguj10ik1a.jpg",
-        "file_url": "https://drive.google.com/file/d/1sbiAVuz1Es0PDYivyCUk6PnP2Fff6Z5j/view?usp=sharing",
-    },
+    'book_faa_7': {'category_id': 'cat_faa_books',
+     'category_name': '📘 FAA Books',
+     'title': 'Aircraft Weight and Balance Handbook | FAA-H-8083-1B (PDF)',
+     'details': 'A handbook on aircraft weighing, loading and center-of-gravity calculations. Catalog '
+                'version: FAA-H-8083-1B (2016). Check current FAA publications for operational '
+                'guidance.',
+     'price_usd': 14.99,
+     'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka663bo61cvgk6k1rbrguj10ik1a.jpg',
+     'file_url': 'https://drive.google.com/file/d/1sbiAVuz1Es0PDYivyCUk6PnP2Fff6Z5j/view?usp=sharing'},
     "book_faa_8": {
         "category_id": "cat_faa_books",
         "category_name": "📘 FAA Books",
@@ -684,15 +685,16 @@ BOOKS_DATABASE = {
         "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n3c0l1oos1v9f6nmtr9jtu1a.jpg",
         "file_url": "https://drive.google.com/file/d/14pKkDi8ilyOI5qxxGufe0XU7cM-AGPue/view?usp=sharing",
     },
-    "book_asa_10": {
-        "category_id": "cat_asa_pilot",
-        "category_name": "✈️ ASA Pilot Manuals & Guides",
-        "title": "The Turbine Pilot's Flight Manual",
-        "details": "A comprehensive guide for pilots transitioning to turbine-powered aircraft.",
-        "price_usd": 12.99,
-        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5fdlec1lnr1npkq9rakjieb1a.jpg",
-        "file_url": "https://drive.google.com/file/d/1-c_4wkDYk1Ms2Zhzgh3e4QFUXFHIvHjc/view?usp=sharing",
-    },
+    'book_asa_10': {'category_id': 'cat_asa_pilot',
+     'category_name': '✈️ ASA Pilot Manuals & Guides',
+     'title': "ASA The Turbine Pilot's Flight Manual, 3rd edition (PDF)",
+     'details': 'Prepare for a move from piston aircraft to turbine-powered aircraft. Gregory N. Brown '
+                'and Mark J. Holt explain turbine engines, aircraft systems, and the operating '
+                'concepts pilots encounter in turboprops and jets. Read it before a transition course '
+                'or use it to revisit the theory after training.',
+     'price_usd': 12.99,
+     'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka5fdlec1lnr1npkq9rakjieb1a.jpg',
+     'file_url': 'https://drive.google.com/file/d/1-c_4wkDYk1Ms2Zhzgh3e4QFUXFHIvHjc/view?usp=sharing'},
     "book_asa_11": {
         "category_id": "cat_asa_pilot",
         "category_name": "✈️ ASA Pilot Manuals & Guides",
@@ -704,15 +706,15 @@ BOOKS_DATABASE = {
     },
 
     # ------------------ 5. CAE Oxford ATPL CBT Videos ------------------
-    "video_cbt_bundle": {
-        "category_id": "cat_cbt_videos",
-        "category_name": "🎬 CAE Oxford ATPL CBT Videos",
-        "title": "🔥 20% OFF - CAE Oxford ATPL CBT Complete Video Library (All 17 Subjects)",
-        "details": "The complete collection of all 17 ATPL ground school subjects, featuring a total of 662 instructional videos covering all core aviation disciplines for comprehensive pilot training. (Special 20% Discount - Use code ATPL20)",
-        "price_usd": 239.2,
-        "cover_url": "AgACAgQAAxkBAAIC6GqTHhZGgXICROEQmWLO40fQV2zzAAIIEWsbw7WYUKAviCMjOI8KAQADAgADeQADPQQ",
-        "file_url": "https://drive.google.com/drive/folders/bundle_link_placeholder"
-    },
+    'video_cbt_bundle': {'category_id': 'cat_cbt_videos',
+     'category_name': '🎬 CAE Oxford ATPL CBT Videos',
+     'title': 'CAE Oxford ATPL CBT Complete Video Library (All 17 Subjects)',
+     'details': 'The complete collection of all 17 ATPL ground school subjects, featuring a total of '
+                '662 instructional videos covering all core aviation disciplines for comprehensive '
+                'pilot training.',
+     'price_usd': 239.2,
+     'cover_url': 'AgACAgQAAxkBAAIC6GqTHhZGgXICROEQmWLO40fQV2zzAAIIEWsbw7WYUKAviCMjOI8KAQADAgADeQADPQQ',
+     'file_url': 'https://drive.google.com/drive/folders/bundle_link_placeholder'},
     "video_cbt_1": {
         "category_id": "cat_cbt_videos",
         "category_name": "🎬 CAE Oxford ATPL CBT Videos",
@@ -995,16 +997,18 @@ BOOKS_DATABASE = {
         "file_url": "https://drive.google.com/file/d/1mddBZSKG0ueibECnakPUYMOKmotV8fQj/view?usp=sharing"
     },
     # Keep the original ID so buttons on older Telegram messages still resolve safely.
-    "book_free_15": {
-        "category_id": "cat_aviation_books",
-        "category_name": "📖 Essential Aviation Books",
-        "payhip_price_eur": "5.99",
-        "title": "Check Your Aviation English",
-        "details": "A self-study preparation book for pilots and ATCOs aiming to achieve ICAO Level 4 English proficiency.",
-        "price_usd": 0.0,
-        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5fdqh61h73e7v1jv7bca1d3m1a.jpg",
-        "file_url": "https://drive.google.com/file/d/1wZ7E4xXYlsRVn3UYesuDYqATyMNJkCwv/view?usp=sharing"
-    },
+    'book_free_15': {'category_id': 'cat_aviation_books',
+     'category_name': '📖 Essential Aviation Books',
+     'payhip_price_eur': '5.99',
+     'title': 'Macmillan Check Your Aviation English (PDF)',
+     'details': 'Practise the communication skills behind aviation English proficiency. Henry Emery '
+                'and Andy Roberts organise the book into 30 units covering routine and non-routine '
+                'aviation situations, with work on vocabulary and clear communication. Use it to '
+                'support ICAO language proficiency practice, not as a test or proof of compliance. '
+                'This listing is for the book in PDF format; audio is not included.',
+     'price_usd': 0.0,
+     'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka5fdqh61h73e7v1jv7bca1d3m1a.jpg',
+     'file_url': 'https://drive.google.com/file/d/1wZ7E4xXYlsRVn3UYesuDYqATyMNJkCwv/view?usp=sharing'},
     "book_free_16": {
         "category_id": "cat_free_books",
         "category_name": "🎁 Free Aviation Books",
@@ -1016,15 +1020,16 @@ BOOKS_DATABASE = {
     },
 
     # ------------------ 7. Aviation Books ------------------
-    "book_aviation_1": {
-        "category_id": "cat_aviation_books",
-        "category_name": "📖 Aviation Books",
-        "title": "The Turbine Pilot's Flight Manual",
-        "details": "General flight safety, jet systems, and turbine operations reference book.",
-        "price_usd": 12.99,
-        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5fdlec1lnr1npkq9rakjieb1a.jpg",
-        "file_url": "https://drive.google.com/file/d/1-c_4wkDYk1Ms2Zhzgh3e4QFUXFHIvHjc/view?usp=sharing",
-    },
+    'book_aviation_1': {'category_id': 'cat_aviation_books',
+     'category_name': '📖 Aviation Books',
+     'title': "ASA The Turbine Pilot's Flight Manual, 3rd edition (PDF)",
+     'details': 'Prepare for a move from piston aircraft to turbine-powered aircraft. Gregory N. Brown '
+                'and Mark J. Holt explain turbine engines, aircraft systems, and the operating '
+                'concepts pilots encounter in turboprops and jets. Read it before a transition course '
+                'or use it to revisit the theory after training.',
+     'price_usd': 12.99,
+     'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka5fdlec1lnr1npkq9rakjieb1a.jpg',
+     'file_url': 'https://drive.google.com/file/d/1-c_4wkDYk1Ms2Zhzgh3e4QFUXFHIvHjc/view?usp=sharing'},
     "book_aviation_2": {
         "category_id": "cat_aviation_books",
         "category_name": "📖 Aviation Books",
@@ -1043,102 +1048,198 @@ BOOKS_DATABASE = {
         "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n6a3ucj5nso1qva1a7tr7m1a.jpg",
         "file_url": "https://drive.google.com/file/d/1Ag4G9KehOkEF7WIcG006sU4K10O7Yqet/view?usp=sharing",
     },
-    'book_aviation_flight_history': {'category_id': 'cat_aviation_books', 'category_name': '📖 Essential Aviation Books', 'title': 'Flight: The Complete History of Aviation | R.G. Grant', 'details': 'R.G. Grant’s illustrated history of aviation, from the first powered flights to spaceflight. 2017 updated U.S. edition, DK Publishing. English PDF. The listing is still being prepared.', 'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka6bqb781qpv7am9b71ciao4q1a.jpg'},
+    'book_aviation_flight_history': {'category_id': 'cat_aviation_books',
+     'category_name': '📖 Essential Aviation Books',
+     'title': 'Flight: The Complete History of Aviation | R.G. Grant (PDF)',
+     'details': 'An illustrated history of aviation by R.G. Grant, from early experiments with powered '
+                'flight to the development of commercial aviation, aircraft technology and '
+                'spaceflight.\n'
+                'This listing is for the 2017 updated U.S. edition from DK Publishing, featuring the '
+                'Smithsonian on the cover. English-language digital PDF, not a physical book.',
+     'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka6bqb781qpv7am9b71ciao4q1a.jpg'},
     'book_aviation_avionics_dev': {'category_id': 'cat_aviation_books', 'category_name': '📖 Essential Aviation Books', 'title': 'Avionics: Development and Implementation | Cary R. Spitzer', 'details': 'Cary R. Spitzer, ed. CRC Press, © 2007. The Development and Implementation volume in the Digital Avionics Handbook, Second Edition: modeling, formal methods, hardware reliability, IMA, certification and aircraft case studies. English PDF, 230 pages.', 'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka6c1fjv8nj8e71chk1gud188v1f.jpg'},
     'book_aviation_atpl_formulas': {'category_id': 'cat_aviation_books', 'category_name': '📖 Essential Aviation Books', 'title': 'Formulas / ATPL Theory Summary | Rob Groothuis', 'details': '60-page English revision summary by Rob Groothuis. Formulas and study notes across ATPL theory, including navigation, meteorology, flight planning and performance. A revision aid, not an official syllabus.', 'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka6cc6ebn2410osl8a1vakouo1f.jpg'},
     'book_free_tc_tp1102e': {'category_id': 'cat_free_books', 'category_name': '🎁 Free Aviation Books', 'title': 'Aeroplane Flight Training Manual | Transport Canada', 'details': 'Transport Canada, 4th edition (revised), August 2004, TP1102E. A flight-training reference for student pilots and instructors. The PDF is provided free by the Government of Canada; it may show an archive notice first. ATPL EDGE created this catalog artwork and does not host or sell the manual.', 'cover_url': 'local_tc_manual'},
+    # Other live Payhip titles (prices loaded from the private catalog sheet).
+    'book_payhip_ugiey': {'category_id': 'cat_free_books',
+     'category_name': '🎁 Free Aviation Books',
+     'title': 'Jeppesen Guided Flight Discovery: Private Pilot Maneuvers (PDF)',
+     'details': 'See how a private pilot maneuver comes together before you practise it in the '
+                'airplane. Jeppesen pairs step-by-step explanations with illustrations and points out '
+                'common errors to watch for. Use it to brief a lesson with your instructor or review a '
+                'maneuver between flights.',
+     'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka5fc00k144f8n411or11nr1o8o1a.jpg'},
+    'book_payhip_uvwxj': {'category_id': 'cat_aviation_books',
+     'category_name': '📖 Essential Aviation Books',
+     'title': 'Wiley Flight Theory and Aerodynamics: A Practical Guide for Operational Safety, 3rd '
+              'edition (PDF)',
+     'details': 'Explore what the forces of flight mean for aircraft performance and operational '
+                'safety. Dole, Lewis, Badick, and Johnson connect aerodynamic principles with real '
+                'decisions about stability, control, and the flight envelope. The third edition is '
+                'suited to ground school, advanced study, or a pilot looking to revisit the theory '
+                'behind a maneuver.',
+     'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka5f4lje1s3q1rnc93h16v7mb11a.jpg'},
+    'book_payhip_ygazt': {'category_id': 'cat_aviation_books',
+     'category_name': '📖 Essential Aviation Books',
+     'title': 'Oxford Business English Express Series: English for Cabin Crew (PDF)',
+     'details': 'Practise the English cabin crew use with passengers and colleagues, from boarding to '
+                'in-flight service and unexpected situations. Sue Ellis and Lewis Lansford organise '
+                'the course around cabin work so you can build vocabulary and practise it in context. '
+                'Use it on your own or as a supplement to classroom training. This listing is for the '
+                'book in PDF format; audio is not included.',
+     'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka5fdbd1n5deob9vm1l0pvc1a.jpg'},
+    'book_payhip_cb6pl': {'category_id': 'cat_aviation_books',
+     'category_name': '📖 Essential Aviation Books',
+     'title': 'Cengage General English for Aviation (PDF)',
+     'details': 'Build everyday English for the aviation workplace. Cintia Naomi Uemura draws on '
+                'situations familiar to pilots, cabin crew, ground staff, and air traffic controllers '
+                'so learners can practise language in context. The course suits learners building '
+                'general aviation vocabulary before moving on to more specialised language training.\n'
+                'PDF only. Audio materials are not included.',
+     'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka5fdgb11jhavrikme1hgs10nn1a.jpg'},
+    'book_payhip_oe7ui': {'category_id': 'cat_aviation_books',
+     'category_name': '📖 Essential Aviation Books',
+     'title': "Pilot's Basics: Rules of Thumb, Aviation Formulae and Factors (PDF)",
+     'details': 'Make common aviation calculations easier to do and check away from a calculator. '
+                'Gerhard Grohmann brings rules of thumb, formulas, conversion tables, and quick tips '
+                'together in one reference. Use the shortcuts for study and cross-checking, and keep '
+                'approved aircraft data and exact calculations as the final word.',
+     'cover_url': 'https://pe56d.s3.amazonaws.com/o_1kad9vsv612a21cimtn0ga51pkj1a.jpg'},
+    'book_payhip_ojcto': {'category_id': 'cat_aviation_books',
+     'category_name': '📖 Essential Aviation Books',
+     'title': 'Crew Resource Management, 2nd edition (PDF)',
+     'details': 'Study how flight crews communicate, make decisions, and manage workload when the '
+                'pressure rises. Edited by Barbara G. Kanki, Robert L. Helmreich, and José Anca, this '
+                'second edition brings human-factors research and aviation training into the same '
+                'volume. It is suitable for CRM instructors, aviation students, and readers who want '
+                'to understand why good teamwork matters in the cockpit.',
+     'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka5fe4oo1e331q311ps6igt1bvh1a.jpg'},
+    'book_payhip_tnpo4': {'category_id': 'cat_aviation_books',
+     'category_name': '📖 Essential Aviation Books',
+     'title': "Pilot's Rules of Thumb: Know the Rules! (PDF)",
+     'details': 'Keep common aviation shortcuts, formulas, and mental-math tips in one compact '
+                'reference. Art Parma presents quick ways to estimate quantities and check whether a '
+                'result makes sense. Use these rules of thumb to practise mental arithmetic and as a '
+                'cross-check, not as a substitute for aircraft data or proper planning.',
+     'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka5fcmfkike1bhu1pm82vtdpu1a.jpg'},
+    'book_payhip_yrdnl': {'category_id': 'cat_aviation_books',
+     'category_name': '📖 Essential Aviation Books',
+     'title': 'Jeppesen Aviation Weather, 4th edition (PDF)',
+     'details': 'Learn to interpret aviation weather by understanding what produces it. Peter F. '
+                'Lester connects atmospheric processes and weather hazards with reports, forecasts, '
+                'and flight-planning decisions. The fourth edition is useful for ground school and for '
+                'pilots who want a stronger foundation in weather judgment.',
+     'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka5fcrpqgtv1bah13np1h66kj01a.jpg'},
+    'book_payhip_z09qe': {'category_id': 'cat_aviation_books',
+     'category_name': '📖 Essential Aviation Books',
+     'title': 'So You Want to Be a Commercial Airline Pilot (PDF)',
+     'details': 'Explore what it takes to turn an interest in flying into a career. Captain Jack '
+                "Watson's guide, revised by Danielle Thorne, introduces the training path and what "
+                'aspiring pilots can expect from the profession. It is a starting point for readers '
+                "comparing career options, not a substitute for checking today's licensing "
+                'requirements.',
+     'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka5fd68csh817gv22qq5tnjb1a.jpg'},
 }
 # ---------------------------------------------------------
 # Keyboards
 # ---------------------------------------------------------
 # Product pages verified from the Payhip dashboard. No checkout URLs or delivery URLs.
 # Prices are catalog labels; the published product page is authoritative.
-PAYHIP_LINKS = {
-    'book_cae_bundle': 'https://payhip.com/b/QLk3Z',
-    'book_aviation_flight_history': 'https://payhip.com/b/GkUtc',
-    'book_aviation_avionics_dev': 'https://payhip.com/b/JQvgo',
-    'book_aviation_atpl_formulas': 'https://payhip.com/b/KBSNP',
-    'book_asa_1': 'https://payhip.com/b/yuvhZ',
-    'book_asa_10': 'https://payhip.com/b/uv6Qt',
-    'book_asa_11': 'https://payhip.com/b/yK24B',
-    'book_asa_2': 'https://payhip.com/b/0vYD9',
-    'book_asa_3': 'https://payhip.com/b/vRVe6',
-    'book_asa_4': 'https://payhip.com/b/BIV1U',
-    'book_asa_5': 'https://payhip.com/b/ym2t5',
-    'book_asa_6': 'https://payhip.com/b/r0jef',
-    'book_asa_7': 'https://payhip.com/b/a0m1N',
-    'book_asa_8': 'https://payhip.com/b/yA2xk',
-    'book_asa_9': 'https://payhip.com/b/VhPtT',
-    'book_aviation_1': 'https://payhip.com/b/uv6Qt',
-    'book_aviation_2': 'https://payhip.com/b/t8N0x',
-    'book_aviation_3': 'https://payhip.com/b/tpG3Z',
-    'book_cae2014_1': 'https://payhip.com/b/j1sqE',
-    'book_cae2014_10': 'https://payhip.com/b/swWZ7',
-    'book_cae2014_11': 'https://payhip.com/b/PQWme',
-    'book_cae2014_12': 'https://payhip.com/b/qpEFJ',
-    'book_cae2014_13': 'https://payhip.com/b/Toij1',
-    'book_cae2014_14': 'https://payhip.com/b/FCPiA',
-    'book_cae2014_15': 'https://payhip.com/b/FYLIK',
-    'book_cae2014_2': 'https://payhip.com/b/IPi2L',
-    'book_cae2014_3': 'https://payhip.com/b/GFx0b',
-    'book_cae2014_4': 'https://payhip.com/b/r4qbj',
-    'book_cae2014_5': 'https://payhip.com/b/jl56v',
-    'book_cae2014_6': 'https://payhip.com/b/BIcYG',
-    'book_cae2014_8': 'https://payhip.com/b/mrh42',
-    'book_cae2014_9': 'https://payhip.com/b/m50TB',
-    'book_cae2014_bundle': 'https://payhip.com/b/FvhfW',
-    'book_cae_1': 'https://payhip.com/b/RvkZA',
-    'book_cae_10': 'https://payhip.com/b/UfBgP',
-    'book_cae_11': 'https://payhip.com/b/uwXeW',
-    'book_cae_12': 'https://payhip.com/b/04wk8',
-    'book_cae_13': 'https://payhip.com/b/R82yG',
-    'book_cae_14': 'https://payhip.com/b/adflQ',
-    'book_cae_15': 'https://payhip.com/b/WkVUN',
-    'book_cae_3': 'https://payhip.com/b/Jri0m',
-    'book_cae_4': 'https://payhip.com/b/HkVmo',
-    'book_cae_5': 'https://payhip.com/b/DXVuq',
-    'book_cae_6': 'https://payhip.com/b/6Z9FJ',
-    'book_cae_7': 'https://payhip.com/b/xSbY1',
-    'book_cae_8': 'https://payhip.com/b/QezCc',
-    'book_cae_9': 'https://payhip.com/b/W8gbA',
-    'book_faa_1': 'https://payhip.com/b/OiTVH',
-    'book_faa_10': 'https://payhip.com/b/oWjFl',
-    'book_faa_11': 'https://payhip.com/b/GgyON',
-    'book_faa_12': 'https://payhip.com/b/59aPG',
-    'book_faa_13': 'https://payhip.com/b/FY5lk',
-    'book_faa_14': 'https://payhip.com/b/I6b0U',
-    'book_faa_15': 'https://payhip.com/b/cgXsM',
-    'book_faa_2': 'https://payhip.com/b/XnL9N',
-    'book_faa_3': 'https://payhip.com/b/6P29z',
-    'book_faa_4': 'https://payhip.com/b/rvDg7',
-    'book_faa_5': 'https://payhip.com/b/p56tR',
-    'book_faa_6': 'https://payhip.com/b/aBHpv',
-    'book_faa_7': 'https://payhip.com/b/4Kwde',
-    'book_faa_8': 'https://payhip.com/b/V0ah4',
-    'book_faa_9': 'https://payhip.com/b/kERf0',
-    'book_free_1': 'https://payhip.com/b/IeLAb',
-    'book_free_10': 'https://payhip.com/b/EyqOt',
-    'book_free_12': 'https://payhip.com/b/dDykM',
-    'book_free_14': 'https://payhip.com/b/WfFVz',
-    'book_free_15': 'https://payhip.com/b/rE9qw',
-    'book_free_16': 'https://payhip.com/b/f74Ia',
-    'book_free_3': 'https://payhip.com/b/r16Y9',
-    'book_free_4': 'https://payhip.com/b/vE0uy',
-    'book_free_5': 'https://payhip.com/b/N0Iqm',
-    'book_free_6': 'https://payhip.com/b/pd3rz',
-    'book_free_7': 'https://payhip.com/b/KLBHb',
-    'book_free_8': 'https://payhip.com/b/PufEB',
-    'book_free_9': 'https://payhip.com/b/fiyFP',
-}
+PAYHIP_LINKS = {'book_cae_bundle': 'https://payhip.com/b/QLk3Z',
+ 'book_aviation_flight_history': 'https://payhip.com/b/GkUtc',
+ 'book_aviation_avionics_dev': 'https://payhip.com/b/JQvgo',
+ 'book_aviation_atpl_formulas': 'https://payhip.com/b/KBSNP',
+ 'book_asa_1': 'https://payhip.com/b/yuvhZ',
+ 'book_asa_10': 'https://payhip.com/b/uv6Qt',
+ 'book_asa_11': 'https://payhip.com/b/yK24B',
+ 'book_asa_2': 'https://payhip.com/b/0vYD9',
+ 'book_asa_3': 'https://payhip.com/b/vRVe6',
+ 'book_asa_4': 'https://payhip.com/b/BIV1U',
+ 'book_asa_5': 'https://payhip.com/b/ym2t5',
+ 'book_asa_6': 'https://payhip.com/b/r0jef',
+ 'book_asa_7': 'https://payhip.com/b/a0m1N',
+ 'book_asa_8': 'https://payhip.com/b/yA2xk',
+ 'book_asa_9': 'https://payhip.com/b/VhPtT',
+ 'book_aviation_1': 'https://payhip.com/b/uv6Qt',
+ 'book_aviation_2': 'https://payhip.com/b/t8N0x',
+ 'book_aviation_3': 'https://payhip.com/b/tpG3Z',
+ 'book_cae2014_1': 'https://payhip.com/b/j1sqE',
+ 'book_cae2014_10': 'https://payhip.com/b/swWZ7',
+ 'book_cae2014_11': 'https://payhip.com/b/PQWme',
+ 'book_cae2014_12': 'https://payhip.com/b/qpEFJ',
+ 'book_cae2014_13': 'https://payhip.com/b/Toij1',
+ 'book_cae2014_14': 'https://payhip.com/b/FCPiA',
+ 'book_cae2014_15': 'https://payhip.com/b/FYLIK',
+ 'book_cae2014_2': 'https://payhip.com/b/IPi2L',
+ 'book_cae2014_3': 'https://payhip.com/b/GFx0b',
+ 'book_cae2014_4': 'https://payhip.com/b/r4qbj',
+ 'book_cae2014_5': 'https://payhip.com/b/jl56v',
+ 'book_cae2014_6': 'https://payhip.com/b/BIcYG',
+ 'book_cae2014_8': 'https://payhip.com/b/mrh42',
+ 'book_cae2014_9': 'https://payhip.com/b/m50TB',
+ 'book_cae2014_bundle': 'https://payhip.com/b/FvhfW',
+ 'book_cae_1': 'https://payhip.com/b/RvkZA',
+ 'book_cae_10': 'https://payhip.com/b/UfBgP',
+ 'book_cae_11': 'https://payhip.com/b/uwXeW',
+ 'book_cae_12': 'https://payhip.com/b/04wk8',
+ 'book_cae_13': 'https://payhip.com/b/R82yG',
+ 'book_cae_14': 'https://payhip.com/b/adflQ',
+ 'book_cae_15': 'https://payhip.com/b/WkVUN',
+ 'book_cae_3': 'https://payhip.com/b/Jri0m',
+ 'book_cae_4': 'https://payhip.com/b/HkVmo',
+ 'book_cae_5': 'https://payhip.com/b/DXVuq',
+ 'book_cae_6': 'https://payhip.com/b/6Z9FJ',
+ 'book_cae_7': 'https://payhip.com/b/xSbY1',
+ 'book_cae_8': 'https://payhip.com/b/QezCc',
+ 'book_cae_9': 'https://payhip.com/b/W8gbA',
+ 'book_faa_1': 'https://payhip.com/b/OiTVH',
+ 'book_faa_10': 'https://payhip.com/b/oWjFl',
+ 'book_faa_11': 'https://payhip.com/b/GgyON',
+ 'book_faa_12': 'https://payhip.com/b/59aPG',
+ 'book_faa_13': 'https://payhip.com/b/FY5lk',
+ 'book_faa_14': 'https://payhip.com/b/I6b0U',
+ 'book_faa_15': 'https://payhip.com/b/cgXsM',
+ 'book_faa_2': 'https://payhip.com/b/XnL9N',
+ 'book_faa_3': 'https://payhip.com/b/6P29z',
+ 'book_faa_4': 'https://payhip.com/b/rvDg7',
+ 'book_faa_5': 'https://payhip.com/b/p56tR',
+ 'book_faa_6': 'https://payhip.com/b/aBHpv',
+ 'book_faa_7': 'https://payhip.com/b/4Kwde',
+ 'book_faa_8': 'https://payhip.com/b/V0ah4',
+ 'book_faa_9': 'https://payhip.com/b/kERf0',
+ 'book_free_1': 'https://payhip.com/b/IeLAb',
+ 'book_free_10': 'https://payhip.com/b/EyqOt',
+ 'book_free_12': 'https://payhip.com/b/dDykM',
+ 'book_free_14': 'https://payhip.com/b/WfFVz',
+ 'book_free_15': 'https://payhip.com/b/rE9qw',
+ 'book_free_16': 'https://payhip.com/b/f74Ia',
+ 'book_free_3': 'https://payhip.com/b/r16Y9',
+ 'book_free_4': 'https://payhip.com/b/vE0uy',
+ 'book_free_5': 'https://payhip.com/b/N0Iqm',
+ 'book_free_6': 'https://payhip.com/b/pd3rz',
+ 'book_free_7': 'https://payhip.com/b/KLBHb',
+ 'book_free_8': 'https://payhip.com/b/PufEB',
+ 'book_free_9': 'https://payhip.com/b/fiyFP',
+ 'book_payhip_ugiey': 'https://payhip.com/b/UgieY',
+ 'book_payhip_uvwxj': 'https://payhip.com/b/UvWxJ',
+ 'book_payhip_ygazt': 'https://payhip.com/b/YgAzt',
+ 'book_payhip_cb6pl': 'https://payhip.com/b/cB6Pl',
+ 'book_payhip_oe7ui': 'https://payhip.com/b/oE7UI',
+ 'book_payhip_ojcto': 'https://payhip.com/b/ojCTO',
+ 'book_payhip_tnpo4': 'https://payhip.com/b/tNpo4',
+ 'book_payhip_yrdnl': 'https://payhip.com/b/yrDNL',
+ 'book_payhip_z09qe': 'https://payhip.com/b/z09qE'}
 STUDY_PLANNER_PAGE = 'https://payhip.com/b/F5cEU'
 OFFICIAL_RESOURCES = {'book_free_tc_tp1102e': ('official_tc_tp1102e', 'https://publications.gc.ca/collections/collection_2024/tc/T52-14-2004-eng.pdf', 'https://publications.gc.ca/site/eng/9.937769/publication.html')}
-COMING_SOON_BUNDLE_KEYS = set()
+_COMING_SOON_CARD_IDS = ('book_asa_11', 'book_asa_3', 'book_asa_4', 'book_asa_5', 'book_asa_6', 'book_asa_7', 'book_asa_9', 'book_aviation_2', 'book_aviation_3', 'book_faa_2', 'book_faa_3', 'book_free_1', 'book_free_10', 'book_free_12', 'book_free_14', 'book_free_16', 'book_free_3', 'book_free_4', 'book_free_6', 'book_free_7', 'book_free_9')
+COMING_SOON_KEYS = frozenset(_COMING_SOON_CARD_IDS)
+LEGACY_CARD_ALIASES = {"book_aviation_1": "book_asa_10"}
 PRICED_BOOK_KEYS = set(PAYHIP_LINKS) | set(OFFICIAL_RESOURCES)
 PRICE_CATALOG = SheetPrices({k: url.rsplit('/', 1)[-1] for k, url in PAYHIP_LINKS.items()} | {k: v[0] for k, v in OFFICIAL_RESOURCES.items()}, STUDY_PLANNER_PAGE.rsplit('/', 1)[-1])
 
 
 def book_availability_note(key):
-    if key in COMING_SOON_BUNDLE_KEYS:
+    if key in COMING_SOON_KEYS:
         return 'Coming Soon. Not available to purchase yet.'
     if key in OFFICIAL_RESOURCES:
         return 'Free official government resource. The Government of Canada link may display an archive notice before opening the PDF.'
@@ -1159,7 +1260,7 @@ CATALOG_NOTE = "Payhip handles checkout and downloads. The Payhip checkout price
 def listing_markup(book_id):
     book = BOOKS_DATABASE[book_id]
     rows = []
-    if book_id in PAYHIP_LINKS:
+    if book_id in PAYHIP_LINKS and book_id not in COMING_SOON_KEYS:
         rows.append([InlineKeyboardButton("View on Payhip", url=PAYHIP_LINKS[book_id])])
     elif book_id in OFFICIAL_RESOURCES:
         _, pdf, reference = OFFICIAL_RESOURCES[book_id]
@@ -1194,6 +1295,7 @@ def get_socials_keyboard():
             InlineKeyboardButton("🎵 TikTok", url=TIKTOK_URL),
             InlineKeyboardButton("📌 Pinterest", url=PINTEREST_URL),
         ],
+        [InlineKeyboardButton("▶️ YouTube", url=YOUTUBE_URL)],
         [InlineKeyboardButton("⬅️ Return to Main Menu", callback_data="back_to_categories")]
     ])
 
@@ -1302,16 +1404,28 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         previous = [o for o in order_history.values() if o.get("user_id") == update.effective_user.id]
         await context.bot.send_message(chat_id=chat_id, text=history_label(previous), reply_markup=get_shop_categories_keyboard())
     elif data.startswith("cat_"):
-        records = [(key, book) for key, book in BOOKS_DATABASE.items() if book.get("category_id") == data]
+        records = [(key, book) for key, book in BOOKS_DATABASE.items()
+                   if book.get("category_id") == data and key not in LEGACY_CARD_ALIASES]
+        # Available titles first, with Coming Soon and other unmapped cards after.
+        records.sort(key=lambda row: row[0] in COMING_SOON_KEYS or row[0] not in PRICED_BOOK_KEYS)
         if not records:
             return
         prices = await PRICE_CATALOG.get() if any(key in PRICED_BOOK_KEYS for key, _ in records) else {}
-        rows = [[InlineKeyboardButton(f"{book['title']} ({prices.get(key, 'Current price unavailable') if key in PRICED_BOOK_KEYS else ('Coming Soon' if key in COMING_SOON_BUNDLE_KEYS else 'Not listed yet')})", callback_data=f"show_book_{key}")] for key, book in records]
+        rows = []
+        for key, book in records:
+            if key in COMING_SOON_KEYS:
+                label = "Coming Soon"
+            elif key in PRICED_BOOK_KEYS:
+                label = prices.get(key, "Current price unavailable")
+            else:
+                label = "Not listed yet"
+            rows.append([InlineKeyboardButton(f"{book['title']} ({label})", callback_data=f"show_book_{key}")])
         rows.append([InlineKeyboardButton("Main menu", callback_data="back_to_categories")])
         await context.bot.send_message(chat_id=chat_id, text=f"{records[0][1]['category_name']}\n\nChoose a title. {CATALOG_NOTE}", reply_markup=InlineKeyboardMarkup(rows))
     elif data.startswith(("show_book_", "buy_")):
         is_legacy = data.startswith("buy_")
-        key = data.removeprefix("buy_" if is_legacy else "show_book_")
+        requested_key = data.removeprefix("buy_" if is_legacy else "show_book_")
+        key = LEGACY_CARD_ALIASES.get(requested_key, requested_key)
         book = BOOKS_DATABASE.get(key)
         if not book:
             await context.bot.send_message(chat_id=chat_id, text="This catalog item is no longer available.")
@@ -1319,19 +1433,25 @@ async def shop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if is_legacy:
             await context.bot.send_message(chat_id=chat_id, text=f"{book['title']}\n\n{book_availability_note(key)}", reply_markup=listing_markup(key))
             return
-        prices = await PRICE_CATALOG.get() if key in PRICED_BOOK_KEYS else {}
-        price = prices.get(key, "Current price unavailable") if key in PRICED_BOOK_KEYS else "Not listed on Payhip yet"
         caption = f"{book['category_name']}\n\n{book['title']}\n\n{book['details']}"
-        if key not in COMING_SOON_BUNDLE_KEYS:
+        if key in PRICED_BOOK_KEYS and key not in COMING_SOON_KEYS:
+            prices = await PRICE_CATALOG.get()
+            price = prices.get(key, "Current price unavailable")
             caption += f"\n\nCatalog price: {price}"
         caption += f"\n\n{book_availability_note(key)}"
         cover = book.get("cover_url")
         if cover:
+            short_enough = len(caption.encode("utf-16-le")) // 2 <= 1024
             try:
-                await context.bot.send_photo(chat_id=chat_id, photo=await catalog_photo_argument(cover), caption=caption[:1024], reply_markup=listing_markup(key))
-                return
+                cover_caption = caption if short_enough else book['title']
+                await context.bot.send_photo(chat_id=chat_id, photo=await catalog_photo_argument(cover),
+                                             caption=cover_caption,
+                                             reply_markup=listing_markup(key) if short_enough else None)
             except Exception as e:
                 logger.warning("Catalog cover could not be shown for %s: %s", key, type(e).__name__)
+            else:
+                if short_enough:
+                    return
         await context.bot.send_message(chat_id=chat_id, text=caption, reply_markup=listing_markup(key))
 
 
