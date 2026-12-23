@@ -1029,6 +1029,7 @@ BOOKS_DATABASE = {
         "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n6a3ucj5nso1qva1a7tr7m1a.jpg",
         "file_url": "https://drive.google.com/file/d/1Ag4G9KehOkEF7WIcG006sU4K10O7Yqet/view?usp=sharing",
     },
+    'book_aviation_aircraft_command': {'category_id': 'cat_aviation_books', 'category_name': '📖 Essential Aviation Books', 'title': 'Aircraft Command Techniques: Gaining Leadership Skills to Fly the Left Seat', 'details': "Sal J. Fallucco's practical guide for pilots preparing to take the captain's seat. Covers command judgment, crew leadership and using resources in routine and unexpected situations, with scenarios to work through. English PDF, first published by Ashgate in 2002 and reissued by Routledge in 2016.", 'cover_url': 'https://pe56d.s3.amazonaws.com/o_1kahq9h5f1egl9ku1pfmj3k1b2a1f.jpg'},
     'book_aviation_flight_history': {'category_id': 'cat_aviation_books',
      'category_name': '📖 Essential Aviation Books',
      'title': 'Flight: The Complete History of Aviation | R.G. Grant (PDF)',
@@ -1127,6 +1128,7 @@ BOOKS_DATABASE = {
 # Product pages verified from the Payhip dashboard. No checkout URLs or delivery URLs.
 # Prices are catalog labels; the published product page is authoritative.
 PAYHIP_LINKS = {'book_cae_bundle': 'https://payhip.com/b/QLk3Z',
+ 'book_aviation_aircraft_command': 'https://payhip.com/b/xZESF',
  'book_aviation_flight_history': 'https://payhip.com/b/GkUtc',
  'book_aviation_avionics_dev': 'https://payhip.com/b/JQvgo',
  'book_aviation_atpl_formulas': 'https://payhip.com/b/KBSNP',
