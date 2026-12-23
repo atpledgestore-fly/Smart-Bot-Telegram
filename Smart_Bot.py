@@ -879,14 +879,13 @@ BOOKS_DATABASE = {
         "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n6uogjfdbh1ch51ff412ll1a.jpg",
         "file_url": "https://drive.google.com/file/d/1eCHfTjCJWileQPnQ3MBMgmfK5wcJzbd3/view?usp=sharing"
     },
-    "book_free_2": {
-        "category_id": "cat_free_books",
-        "category_name": "🎁 Free Aviation Books",
-        "title": "Procedures for Air Navigation Services – Aircraft Operations – Volume II (Doc 8168 – 6th Ed, 2014)",
-        "details": "The official ICAO technical manual providing the global specifications for designing instrument flight procedures. It is a fundamental reference for procedure designers and contains essential criteria for SIDs, STARs, and instrument approach operations.",
-        "price_usd": 0.0,
-        "cover_url": "AgACAgQAAxkBAAICemqSEZI1GjyswtfLg75lh7aK7FzpAAJEEGsb8e6QUC2Gun-RoaHdAQADAgADeAADPQQ",
-        "file_url": "https://drive.google.com/file/d/1ENw8e0Ay0EfxhK9fAo9s5OA-KdF394gG/view?usp=sharing"
+    'book_free_2': {
+        'category_id': 'cat_free_books',
+        'category_name': '🎁 Free Aviation Books',
+        'title': 'Procedures for Air Navigation Services – Aircraft Operations – Volume II (Doc 8168 – 6th Ed, 2014)',
+        'details': 'Aircraft Operations, Volume II: Construction of Visual and Instrument Flight Procedures. This card is for the sixth edition (2014).',
+        'price_usd': 0.0,
+        'cover_url': 'AgACAgQAAxkBAAICemqSEZI1GjyswtfLg75lh7aK7FzpAAJEEGsb8e6QUC2Gun-RoaHdAQADAgADeAADPQQ',
     },
     "book_free_3": {
         "category_id": "cat_free_books",
@@ -960,14 +959,13 @@ BOOKS_DATABASE = {
         "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5na9dg1h8717g11hr1tqs1atb1a.jpg",
         "file_url": "https://drive.google.com/file/d/1zM9q-b1k02vkNTIlRJDc1UmW9DsocjAt/view?usp=sharing"
     },
-    "book_free_11": {
-        "category_id": "cat_free_books",
-        "category_name": "🎁 Free Aviation Books",
-        "title": "Performance-based Navigation (PBN) Operational Approval Manual (Doc 9997)",
-        "details": "Provides safety-related guidance on the operational approval process for PBN.",
-        "price_usd": 0.0,
-        "cover_url": "AgACAgQAAxkBAAICoGqSFdBtDo1_7gk46g7OyWD_dG7yAAJUEGsb8e6QUEo39S3G7dJRAQADAgADeAADPQQ",
-        "file_url": "https://drive.google.com/file/d/155xFWIg13GV-vtGYjIGKUpLUNo48FxNM/view?usp=sharing"
+    'book_free_11': {
+        'category_id': 'cat_free_books',
+        'category_name': '🎁 Free Aviation Books',
+        'title': 'Performance-based Navigation (PBN) Operational Approval Manual | ICAO Doc 9997 (PDF)',
+        'details': 'Second edition (2015) of ICAO Doc 9997, the Performance-based Navigation (PBN) Operational Approval Manual. Original English-language PDF, 150 pages. Check current ICAO and local authority requirements before operational use.',
+        'price_usd': 0.0,
+        'cover_url': 'https://pe56d.s3.amazonaws.com/o_1kahaeoc9l81ue91iq1gognbj1f.jpg',
     },
     "book_free_12": {
         "category_id": "cat_free_books",
@@ -978,14 +976,13 @@ BOOKS_DATABASE = {
         "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5nanjb1pmak7pqip8crbp1a.jpg",
         "file_url": "https://drive.google.com/file/d/18PHENLvwL2KUW8Tcfz61WVDsbHfiz0u2/view?usp=sharing"
     },
-    "book_free_13": {
-        "category_id": "cat_free_books",
-        "category_name": "🎁 Free Aviation Books",
-        "title": "Procedures for Air Navigation Services – Aircraft Operations – Volume II (Doc 8168 – 5th Ed, 2006)",
-        "details": "Provides detailed criteria for designing instrument flight procedures and obstacle clearances.",
-        "price_usd": 0.0,
-        "cover_url": "AgACAgQAAxkBAAICqGqSFuoVs0yimKf4sZz2CHwhSnGOAAJXEGsb8e6QUH3kEfuX43HzAQADAgADeAADPQQ",
-        "file_url": "https://drive.google.com/file/d/1ENw8e0Ay0EfxhK9fAo9s5OA-KdF394gG/view?usp=sharing"
+    'book_free_13': {
+        'category_id': 'cat_free_books',
+        'category_name': '🎁 Free Aviation Books',
+        'title': 'Aircraft Operations, Volume II | ICAO Doc 8168, 5th Edition (2006) (PDF)',
+        'details': 'Fifth edition (2006) of ICAO Doc 8168, Volume II, Construction of Visual and Instrument Flight Procedures. Original English-language PDF, 840 pages. This is the 2006 edition; check current ICAO publications before operational use.',
+        'price_usd': 0.0,
+        'cover_url': 'https://pe56d.s3.amazonaws.com/o_1kahabshd35bodk1r3s1e8o1hq01f.jpg',
     },
     "book_free_14": {
         "category_id": "cat_free_books",
@@ -1228,10 +1225,12 @@ PAYHIP_LINKS = {'book_cae_bundle': 'https://payhip.com/b/QLk3Z',
  'book_payhip_ojcto': 'https://payhip.com/b/ojCTO',
  'book_payhip_tnpo4': 'https://payhip.com/b/tNpo4',
  'book_payhip_yrdnl': 'https://payhip.com/b/yrDNL',
+ 'book_free_13': 'https://payhip.com/b/tqpyj',
+ 'book_free_11': 'https://payhip.com/b/ACRmB',
  'book_payhip_z09qe': 'https://payhip.com/b/z09qE'}
 STUDY_PLANNER_PAGE = 'https://payhip.com/b/F5cEU'
 OFFICIAL_RESOURCES = {'book_free_tc_tp1102e': ('official_tc_tp1102e', 'https://publications.gc.ca/collections/collection_2024/tc/T52-14-2004-eng.pdf', 'https://publications.gc.ca/site/eng/9.937769/publication.html')}
-_COMING_SOON_CARD_IDS = ('book_asa_11', 'book_asa_3', 'book_asa_4', 'book_asa_5', 'book_asa_6', 'book_asa_7', 'book_asa_9', 'book_aviation_2', 'book_aviation_3', 'book_faa_2', 'book_faa_3', 'book_free_1', 'book_free_10', 'book_free_12', 'book_free_14', 'book_free_16', 'book_free_3', 'book_free_4', 'book_free_6', 'book_free_7', 'book_free_9')
+_COMING_SOON_CARD_IDS = ('book_asa_11', 'book_asa_3', 'book_asa_4', 'book_asa_5', 'book_asa_6', 'book_asa_7', 'book_asa_9', 'book_aviation_2', 'book_aviation_3', 'book_faa_2', 'book_faa_3', 'book_free_16', 'book_free_2')
 COMING_SOON_KEYS = frozenset(_COMING_SOON_CARD_IDS)
 LEGACY_CARD_ALIASES = {"book_aviation_1": "book_asa_10"}
 PRICED_BOOK_KEYS = set(PAYHIP_LINKS) | set(OFFICIAL_RESOURCES)
