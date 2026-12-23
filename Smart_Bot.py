@@ -124,10 +124,25 @@ async def catalog_photo_argument(cover):
 
 
 
-logging.basicConfig(
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    level=logging.INFO,
-)
+class SecretRedactingFormatter(logging.Formatter):
+    """Mask the bot credential in messages, arguments and formatted tracebacks."""
+
+    _telegram_url_token = re.compile(
+        r"(?i)(https?://api\.telegram\.org/bot)[0-9]+(?::|%3a)[A-Za-z0-9_-]+"
+    )
+
+    def format(self, record):
+        text = super().format(record)
+        return self._telegram_url_token.sub(r"\1[REDACTED]", text).replace(TOKEN, "[REDACTED]")
+
+
+# httpx includes the full Telegram API URL in its request log by default.
+# Keep app startup/health logs, but suppress routine HTTP request/transport logs.
+_log_handler = logging.StreamHandler()
+_log_handler.setFormatter(SecretRedactingFormatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s"))
+logging.basicConfig(handlers=[_log_handler], level=logging.INFO, force=True)
+for _http_logger in ("httpx", "httpcore"):
+    logging.getLogger(_http_logger).setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
 completed_orders = {}
@@ -1536,5 +1551,9 @@ if __name__ == "__main__":
     keep_alive()
     
     # الحل الوحيد الذي يعمل مع Python 3.14
-    application.run_polling(allowed_updates=Update.ALL_TYPES)
+    try:
+        application.run_polling(allowed_updates=Update.ALL_TYPES)
+    except Exception as exc:
+        logger.exception("Telegram polling stopped (%s)", type(exc).__name__)
+        raise SystemExit(1) from None
 
