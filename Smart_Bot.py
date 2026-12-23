@@ -1212,7 +1212,7 @@ PAYHIP_LINKS = {'book_cae_bundle': 'https://payhip.com/b/QLk3Z',
  'book_payhip_z09qe': 'https://payhip.com/b/z09qE'}
 STUDY_PLANNER_PAGE = 'https://payhip.com/b/F5cEU'
 OFFICIAL_RESOURCES = {'book_free_tc_tp1102e': ('official_tc_tp1102e', 'https://publications.gc.ca/collections/collection_2024/tc/T52-14-2004-eng.pdf', 'https://publications.gc.ca/site/eng/9.937769/publication.html')}
-_COMING_SOON_CARD_IDS = ('book_asa_11', 'book_asa_9', 'book_aviation_3', 'book_faa_2', 'book_faa_3')
+_COMING_SOON_CARD_IDS = ('book_faa_2', 'book_faa_3')
 COMING_SOON_KEYS = frozenset(_COMING_SOON_CARD_IDS)
 LEGACY_CARD_ALIASES = {"book_aviation_1": "book_asa_10"}
 PRICED_BOOK_KEYS = set(PAYHIP_LINKS) | set(OFFICIAL_RESOURCES)
