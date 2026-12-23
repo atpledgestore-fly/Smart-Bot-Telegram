@@ -1019,15 +1019,6 @@ BOOKS_DATABASE = {
      'price_usd': 12.99,
      'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka5fdlec1lnr1npkq9rakjieb1a.jpg',
      'file_url': 'https://drive.google.com/file/d/1-c_4wkDYk1Ms2Zhzgh3e4QFUXFHIvHjc/view?usp=sharing'},
-    "book_aviation_2": {
-        "category_id": "cat_aviation_books",
-        "category_name": "📖 Aviation Books",
-        "title": "Aerodynamics for Naval Aviators",
-        "details": "The classic manual on aircraft aerodynamic performance, stability, and control.",
-        "price_usd": 5.99,
-        "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5n5s5ahjk1jjprfs179t1gsv1a.jpg",
-        "file_url": "https://drive.google.com/file/d/1LqE-Y4j84IxhITdULIU5VhKpD1cdp1Jj/view?usp=sharing",
-    },
     "book_aviation_3": {
         "category_id": "cat_aviation_books",
         "category_name": "📖 Aviation Books",
@@ -1150,7 +1141,6 @@ PAYHIP_LINKS = {'book_cae_bundle': 'https://payhip.com/b/QLk3Z',
  'book_asa_8': 'https://payhip.com/b/yA2xk',
  'book_asa_9': 'https://payhip.com/b/VhPtT',
  'book_aviation_1': 'https://payhip.com/b/uv6Qt',
- 'book_aviation_2': 'https://payhip.com/b/t8N0x',
  'book_aviation_3': 'https://payhip.com/b/tpG3Z',
  'book_cae2014_1': 'https://payhip.com/b/j1sqE',
  'book_cae2014_10': 'https://payhip.com/b/swWZ7',
@@ -1222,7 +1212,7 @@ PAYHIP_LINKS = {'book_cae_bundle': 'https://payhip.com/b/QLk3Z',
  'book_payhip_z09qe': 'https://payhip.com/b/z09qE'}
 STUDY_PLANNER_PAGE = 'https://payhip.com/b/F5cEU'
 OFFICIAL_RESOURCES = {'book_free_tc_tp1102e': ('official_tc_tp1102e', 'https://publications.gc.ca/collections/collection_2024/tc/T52-14-2004-eng.pdf', 'https://publications.gc.ca/site/eng/9.937769/publication.html')}
-_COMING_SOON_CARD_IDS = ('book_asa_11', 'book_asa_3', 'book_asa_4', 'book_asa_5', 'book_asa_6', 'book_asa_7', 'book_asa_9', 'book_aviation_2', 'book_aviation_3', 'book_faa_2', 'book_faa_3')
+_COMING_SOON_CARD_IDS = ('book_asa_11', 'book_asa_9', 'book_aviation_3', 'book_faa_2', 'book_faa_3')
 COMING_SOON_KEYS = frozenset(_COMING_SOON_CARD_IDS)
 LEGACY_CARD_ALIASES = {"book_aviation_1": "book_asa_10"}
 PRICED_BOOK_KEYS = set(PAYHIP_LINKS) | set(OFFICIAL_RESOURCES)
