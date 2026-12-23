@@ -212,7 +212,7 @@ def history_label(previous):
 # ---------------------------------------------------------
 BOOKS_DATABASE = {
     # ------------------ 1. CAE Oxford ATPL 2020 Collection ------------------
-    "book_cae_bundle": {'category_id': 'cat_cae_2020', 'category_name': '📚 CAE Oxford ATPL 2020 Collection', 'title': 'CAE Oxford ATPL 2020 Bundle | 14 Books', 'details': '14 study PDFs from the CAE Oxford ATPL 2020 series: Air Law; Electrics and Electronics; Powerplant; Instrumentation; Mass and Balance; Performance; Flight Planning and Monitoring; Human Performance and Limitations; Meteorology; General Navigation; Radio Navigation; Operational Procedures; Principles of Flight; and Communications. Airframes and Systems is not included.', 'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka8b070tv9814t1f0a8t11ft57.jpg'},
+    "book_cae_bundle": {'category_id': 'cat_cae_2020', 'category_name': '📚 CAE Oxford ATPL 2020 Collection', 'title': 'CAE Oxford ATPL 2020 Bundle | 15 Books', 'details': '15 study PDFs from the CAE Oxford ATPL 2020 series: Airframes and Systems; Air Law; Electrics and Electronics; Powerplant; Instrumentation; Mass and Balance; Performance; Flight Planning and Monitoring; Human Performance and Limitations; Meteorology; General Navigation; Radio Navigation; Operational Procedures; Principles of Flight; and Communications. €182.10 separately; save €27.31 (15%).', 'cover_url': 'https://pe56d.s3.amazonaws.com/o_1kahpfeom1goj30b14skbb2dfch.jpg'},
     "book_cae_1": {
         "category_id": "cat_cae_2020",
         "category_name": "📚 CAE Oxford ATPL 2020 Collection",
@@ -222,6 +222,7 @@ BOOKS_DATABASE = {
         "cover_url": "https://pe56d.s3.amazonaws.com/o_1ka5ng3n1tji5v1u69t2hcgg1a.jpg",
         "file_url": "https://drive.google.com/file/d/1BgU09ppp50tnp9qYiAc8om4W91Ly4lkW/view?usp=sharing",
     },
+    "book_cae_2": {'category_id': 'cat_cae_2020', 'category_name': '📚 CAE Oxford ATPL 2020 Collection', 'title': 'Airframes and Systems (Book 2)', 'details': 'Book 2 in the CAE Oxford ATPL 2020 series, covering airframe design, materials, structures, hydraulics, and aircraft systems. Available as a standalone PDF or in the 15-book CAE Oxford ATPL 2020 bundle.', 'cover_url': 'https://pe56d.s3.amazonaws.com/o_1ka5nghk8eau1e9tqukfbs1o201a.jpg'},
     "book_cae_3": {
         "category_id": "cat_cae_2020",
         "category_name": "📚 CAE Oxford ATPL 2020 Collection",
@@ -1158,6 +1159,7 @@ PAYHIP_LINKS = {'book_cae_bundle': 'https://payhip.com/b/QLk3Z',
  'book_cae2014_9': 'https://payhip.com/b/m50TB',
  'book_cae2014_bundle': 'https://payhip.com/b/FvhfW',
  'book_cae_1': 'https://payhip.com/b/RvkZA',
+ 'book_cae_2': 'https://payhip.com/b/IlPN7',
  'book_cae_10': 'https://payhip.com/b/UfBgP',
  'book_cae_11': 'https://payhip.com/b/uwXeW',
  'book_cae_12': 'https://payhip.com/b/04wk8',
